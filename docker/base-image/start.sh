@@ -50,12 +50,12 @@ function install_cuda_debian() {
     && echo "/usr/local/cuda-${CUDA_MAJOR_VERSION}/targets/x86_64-linux/lib/stubs" > /etc/ld.so.conf.d/988_cuda-${MAJOR_VERSION}-stubs.conf \
     && ldconfig
 
-    if [ -f "${KNP_HOME}/knp-gpu-cuda-backend_${KNP_IMAGE_VERSION}_${TARGETPLATFORM}.deb" ]; then
-        dpkg -i "${KNP_HOME}/knp-gpu-cuda-backend_${KNP_IMAGE_VERSION}_${TARGETPLATFORM}.deb"
+    if [ -f "${KNP_HOME}/knp-gpu-cuda-backend_${KNP_VERSION}_${TARGETPLATFORM}.deb" ]; then
+        dpkg -i "${KNP_HOME}/knp-gpu-cuda-backend_${KNP_VERSION}_${TARGETPLATFORM}.deb"
     fi
 
-    if [ -f knp-gpu-cuda-backend-dev_${KNP_IMAGE_VERSION}_${TARGETPLATFORM}.deb ]; then
-        dpkg -i "${KNP_HOME}/knp-gpu-cuda-backend-dev_${KNP_IMAGE_VERSION}_${TARGETPLATFORM}.deb"
+    if [ -f "${KNP_HOME}/knp-gpu-cuda-backend-dev_${KNP_VERSION}_${TARGETPLATFORM}.deb" ]; then
+        dpkg -i "${KNP_HOME}/knp-gpu-cuda-backend-dev_${KNP_VERSION}_${TARGETPLATFORM}.deb"
     fi
 
     echo "[INFO] CUDA installation complete."
