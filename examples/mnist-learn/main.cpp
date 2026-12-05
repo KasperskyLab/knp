@@ -117,6 +117,9 @@ std::vector<knp::core::messaging::SpikeMessage> run_model_training(const ModelDe
     // Upcast projections to the generic `DeltaSynapse` type.
     knp::framework::upcast_projections<knp::synapse_traits::DeltaSynapse>(network.network_);
 
+    // Save the trained network when a model output path was specified.
+    if (!model_desc.model_saving_path_.empty()) save_network(model_desc, network);
+
     // Perform inference on the trained model.
     return infer_model<Neuron>(model_desc, dataset, network, backend_loader);
 }
