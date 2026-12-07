@@ -358,7 +358,8 @@ _Neural network training on image data and labels and classification of images f
     6. Writes DOT files and renders PNG images for both graphs using `write_dot()` and `render_graph()` functions.
     7. Upcasts populations to the most generic neuron type.
     8. Upcasts projections to generic `DeltaSynapse` type. 
-    9. Performs inference with `infer_model()`.
+    9. Saves the trained network using `save_network()` if a model output path is specified.
+    10. Performs inference with `infer_model()`.
 2. The `run_model()` function is implemented that:
     1. Calls `process_dataset()` to load and prepare MNIST data.
     2. Creates an `AnnotatedNetwork` instance.  
