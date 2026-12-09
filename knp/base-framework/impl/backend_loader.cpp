@@ -122,8 +122,8 @@ std::shared_ptr<core::Backend> BackendLoader::load_by_name(
             std::filesystem::current_path(),
 #if !defined(WIN32)
             "/usr/lib/",
-            "/usr/lib32/",
             "/usr/lib64/",
+            "/usr/lib32/",
             "/usr/bin/",
             "/usr/local/lib/",
             "/usr/local/lib32/",

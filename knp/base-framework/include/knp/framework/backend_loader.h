@@ -46,15 +46,30 @@ public:
     /**
      * @brief Load a backend library by its name.
      *
-     * @param backend_name backend library name without path. 
+     * @param backend_name backend library name without path.
      * @param add_paths additional directories that should be searched before the standard locations.
      *
      * @return shared pointer to @ref core::Backend instance.
      *
-     * @details  The function builds a list of candidate library names: 
+     * @details  The function builds a list of candidate library names:
      *           - the exact name supplied in `backend_name`;
-     *           - the same name prefixed with `knp-` (added only when the original name doesn't already 
+     *           - the same name prefixed with `knp-` (added only when the original name doesn't already
      *             start with that prefix).
+     *
+     *           On all systems function will try to find backend in the:
+     *
+     *           - Binary directory;
+     *           - Current directory;
+     *
+     *           Additionally, on non-Windows systems function will try to find backend in these paths:
+     *           - /usr/lib/;
+     *           - /usr/lib64/;
+     *           - /usr/lib32/;
+     *           - /usr/bin/;
+     *           - /usr/local/lib/;
+     *           - /usr/local/lib32/;
+     *           - /usr/local/lib64/;
+     *           - /usr/local/bin/;
      */
     std::shared_ptr<core::Backend> load_by_name(
         const std::string &backend_name, const std::vector<std::filesystem::path> &add_paths = {});
