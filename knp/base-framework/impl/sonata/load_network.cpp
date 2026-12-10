@@ -74,8 +74,11 @@ std::vector<core::AllProjectionsVariant> load_projections(const fs::path &proj_h
     for (size_t i = 0; i < num_projections; ++i)
     {
         std::string proj_name = group.getObjectName(i);
-        int proj_type =
-            group.getGroup(proj_name).getDataSet("edge_type_id").read<std::vector<int>>()[0];  // One type only.
+        auto proj_type_vector = group.getGroup(proj_name).getDataSet("edge_type_id").read<std::vector<int>>();
+
+        if (proj_type_vector.empty()) throw std::runtime_error("No edge type dataset detected.");
+        int proj_type = proj_type_vector[0];  // One type only.
+
         // TODO: Check if type is in type_file.
         if (proj_type == get_synapse_type_id<synapse_traits::DeltaSynapse>())
             result.emplace_back(load_projection<synapse_traits::DeltaSynapse>(group, proj_name));

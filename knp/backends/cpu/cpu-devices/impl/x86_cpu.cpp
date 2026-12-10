@@ -69,6 +69,7 @@ CPU::CPU(uint32_t cpu_num)
 
 CPU::CPU(CPU&& other)
     : Device{std::move(other.base_.uid_)},
+      cpu_num_{other.cpu_num_},
       cpu_name_{std::move(other.cpu_name_)},
       power_meter_{std::move(other.power_meter_)}
 {

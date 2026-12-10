@@ -44,6 +44,8 @@ MessageBus::~MessageBus() = default;
 
 MessageBus::MessageBus(MessageBus &&) noexcept = default;
 
+MessageBus &MessageBus::operator=(MessageBus &&other) noexcept = default;
+
 
 std::shared_ptr<MessageBus> MessageBus::construct_cpu_bus()
 {

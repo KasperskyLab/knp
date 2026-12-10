@@ -42,7 +42,6 @@ struct WeightByReceiverSender
     size_t receiver_, sender_;
     //cppcheck-suppress unusedStructMember
     float weight_;
-    //cppcheck-suppress unusedStructMember
     knp::core::Step update_step_;
 };
 
@@ -169,7 +168,13 @@ SpikeProcessor make_spikes_observer_function(
     {
         for (const auto &msg : messages)
         {
-            const std::string name = senders_names.find(msg.header_.sender_uid_)->second;
+            auto iter = senders_names.find(msg.header_.sender_uid_);
+            if (iter == senders_names.end())
+            {
+                log_stream << "The name for sender_uid_ " << msg.header_.sender_uid_ << " not found!" << std::endl;
+                continue;
+            }
+            const std::string name = iter->second;
             log_stream << "Step: " << msg.header_.send_time_ << "\nSender: " << name << std::endl;
             for (auto spike : msg.neuron_indexes_)
             {

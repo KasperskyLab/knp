@@ -24,6 +24,7 @@
 #include <knp/core/messaging/message_header.h>
 
 #include <iostream>
+#include <limits>
 #include <vector>
 
 
@@ -38,6 +39,11 @@ namespace knp::core::messaging
  * @brief Spike index type in the form of a 32-bit unsigned integer.
  */
 using SpikeIndex = uint32_t;
+
+/**
+ * @brief Maximum number of spikes per message.
+ */
+constexpr size_t max_spikes_per_message = std::numeric_limits<uint32_t>::max();
 
 
 /**

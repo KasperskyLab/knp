@@ -19,10 +19,10 @@
  * limitations under the License.
  */
 
-#include <knp/synapse-traits/all_traits.h>
+#include <knp/core/projection.h>
 #include <knp/framework/population/neuron_generators/slicing_generators.h>
 #include <knp/framework/projection/synapse_generators/synapse_slicing_generators.h>
-#include <knp/core/projection.h>
+#include <knp/synapse-traits/all_traits.h>
 
 #include "tests_common.h"
 
@@ -35,30 +35,29 @@ TEST(SlicingGenerators, SynapseSlicing)
     constexpr int num_iterations = 20;
     static constexpr float weight = 0.17;
     static constexpr uint64_t delay = 4;
-    ResourceProjection::SynapseGenerator generator =
-            [](size_t step) -> std::optional<ResourceProjection::Synapse>
-            {
-                return std::make_tuple(ResourceProjection::SynapseParameters{
-                    {weight, delay, knp::synapse_traits::OutputType::EXCITATORY}
-                    }, step, step);
-            };
+    ResourceProjection::SynapseGenerator generator = [](size_t step) -> std::optional<ResourceProjection::Synapse>
+    {
+        return std::make_tuple(
+            ResourceProjection::SynapseParameters{{weight, delay, knp::synapse_traits::OutputType::EXCITATORY}}, step,
+            step);
+    };
     knp::core::UID mine_uid, from_uid, to_uid;
     ResourceProjection projection{mine_uid, from_uid, to_uid, generator, num_iterations};
     DeltaProjection sliced_projection = knp::framework::projection::synapse_generators::upcast_projection<
-            knp::synapse_traits::DeltaSynapse, knp::synapse_traits::SynapticResourceSTDPDeltaSynapse>(projection);
+        knp::synapse_traits::DeltaSynapse, knp::synapse_traits::SynapticResourceSTDPDeltaSynapse>(projection);
     ASSERT_EQ(sliced_projection.size(), num_iterations);
     auto is_correct_projection = [](const DeltaProjection &projection)
     {
         for (size_t i = 0; i < projection.size(); ++i)
         {
+            constexpr float epsilon = 1e-10f;
             const DeltaProjection::Synapse &synapse = projection[i];
-            const knp::synapse_traits::synapse_parameters<knp::synapse_traits::DeltaSynapse> synapse_traits_actual
-                = std::get<0>(synapse);
-            const knp::synapse_traits::synapse_parameters<knp::synapse_traits::DeltaSynapse> synapse_traits_required
-                = DeltaProjection::SynapseParameters{weight, delay,
-                    knp::synapse_traits::OutputType::EXCITATORY};
-            if (synapse_traits_required.weight_ != synapse_traits_actual.weight_
-                || synapse_traits_required.delay_ != synapse_traits_actual.delay_)
+            const knp::synapse_traits::synapse_parameters<knp::synapse_traits::DeltaSynapse> synapse_traits_actual =
+                std::get<0>(synapse);
+            const knp::synapse_traits::synapse_parameters<knp::synapse_traits::DeltaSynapse> synapse_traits_required =
+                DeltaProjection::SynapseParameters{weight, delay, knp::synapse_traits::OutputType::EXCITATORY};
+            if (fabs(synapse_traits_required.weight_ - synapse_traits_actual.weight_) >= epsilon ||
+                synapse_traits_required.delay_ != synapse_traits_actual.delay_)
                 return false;
             if (std::get<1>(synapse) != i || std::get<2>(synapse) != i) return false;
         }
@@ -87,6 +86,6 @@ TEST(SlicingGenerators, NeuronSlicing)
     };
     knp::core::UID uid;
     ResourcePopulation population{uid, generator, num_iterations};
-    BlifatPopulation sliced_population = knp::framework::population::neurons_generators::upcast_population
-            <knp::neuron_traits::BLIFATNeuron>(population);
+    BlifatPopulation sliced_population =
+        knp::framework::population::neurons_generators::upcast_population<knp::neuron_traits::BLIFATNeuron>(population);
 }
