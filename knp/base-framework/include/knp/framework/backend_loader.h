@@ -56,12 +56,12 @@ public:
      *           - the same name prefixed with `knp-` (added only when the original name doesn't already
      *             start with that prefix).
      *
-     *           On all systems function will try to find backend in the:
+     *           The search is performed in the following order on all platforms:
      *
-     *           - Binary directory;
-     *           - Current directory;
+     *           - the binary directory of the current executable;
+     *           - the current working directory.
      *
-     *           Additionally, on non-Windows systems function will try to find backend in these paths:
+     *           On non-Windows systems the search additionally includes:
      *           - /usr/lib/;
      *           - /usr/lib64/;
      *           - /usr/lib32/;
@@ -69,7 +69,10 @@ public:
      *           - /usr/local/lib/;
      *           - /usr/local/lib32/;
      *           - /usr/local/lib64/;
-     *           - /usr/local/bin/;
+     *           - /usr/local/bin/.
+     *
+     *           If a matching library is found, it is dynamically loaded and an instance of the
+     *           corresponding @ref core::Backend implementation is created and returned.
      */
     std::shared_ptr<core::Backend> load_by_name(
         const std::string &backend_name, const std::vector<std::filesystem::path> &add_paths = {});
