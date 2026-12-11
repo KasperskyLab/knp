@@ -61,5 +61,5 @@ RUN DEBIAN_FRONTEND=noninteractive dpkg -i \
   /knp/knp-cpu-multi-threaded-backend_${KNP_VERSION}_${TARGETPLATFORM}.deb /knp/knp-cpu-multi-threaded-backend-dev_${KNP_VERSION}_${TARGETPLATFORM}.deb \
   /knp/knp-examples_${KNP_VERSION}_${TARGETPLATFORM}.deb \
   /knp/knp-python3-framework_${KNP_VERSION}_${TARGETPLATFORM}.deb \
-  /knp/knp-altai-backend_${ALTAI_PACKAGE_VERSION}_release_${TARGETPLATFORM}.deb \
-  /knp/knp-altai-backend-dev_${ALTAI_PACKAGE_VERSION}_release_${TARGETPLATFORM}.deb
+  /knp/${ALTAI_PACKAGE_NAME}_${ALTAI_PACKAGE_VERSION}_release_${TARGETPLATFORM}.deb \
+  /knp/${ALTAI_PACKAGE_NAME}_${ALTAI_PACKAGE_VERSION}-dev_release_${TARGETPLATFORM}.deb
