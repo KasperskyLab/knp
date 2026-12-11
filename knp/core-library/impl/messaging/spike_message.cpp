@@ -116,8 +116,7 @@ SpikeMessage unpack(const marshal::SpikeMessage *s_msg)
 
     if (s_msg == nullptr || s_msg->header() == nullptr || s_msg->neuron_indexes() == nullptr)
     {
-        // Header and neuron indexes are optional in the FlatBuffers schema, so the verifier accepts messages without
-        // them.
+        // Header and neuron indexes are optional in the FlatBuffers schema, so the verifier accepts messages without them.
         throw std::runtime_error("Invalid spike message: missing header or neuron indexes.");
     }
 
