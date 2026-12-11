@@ -46,6 +46,18 @@ namespace knp::framework::sonata
 namespace fs = std::filesystem;
 
 
+namespace
+{
+// Type id datasets hold exactly one value; an empty dataset must not be indexed.
+int read_single_type_id(const HighFive::Group &group, const char *dataset_name)
+{
+    const auto values = group.getDataSet(dataset_name).read<std::vector<int>>();
+    if (values.empty()) throw std::runtime_error(std::string{"Dataset \""} + dataset_name + "\" has no values.");
+    return values[0];
+}
+}  // namespace
+
+
 std::vector<std::string> get_projection_names(const HighFive::File &file)
 {
     auto edges_group = file.getGroup("edges");
@@ -74,11 +86,7 @@ std::vector<core::AllProjectionsVariant> load_projections(const fs::path &proj_h
     for (size_t i = 0; i < num_projections; ++i)
     {
         std::string proj_name = group.getObjectName(i);
-        auto proj_type_vector = group.getGroup(proj_name).getDataSet("edge_type_id").read<std::vector<int>>();
-
-        if (proj_type_vector.empty()) throw std::runtime_error("No edge type dataset detected.");
-        int proj_type = proj_type_vector[0];  // One type only.
-
+        const int proj_type = read_single_type_id(group.getGroup(proj_name), "edge_type_id");  // One type only.
         // TODO: Check if type is in type_file.
         if (proj_type == get_synapse_type_id<synapse_traits::DeltaSynapse>())
             result.emplace_back(load_projection<synapse_traits::DeltaSynapse>(group, proj_name));
@@ -106,8 +114,7 @@ std::vector<core::AllPopulationsVariant> load_populations(const fs::path &pop_h5
     for (size_t i = 0; i < num_populations; ++i)
     {
         const std::string pop_name = group.getObjectName(i);
-        const int neuron_type =
-            group.getGroup(pop_name).getDataSet("node_type_id").read<std::vector<int>>()[0];  // One type only.
+        const int neuron_type = read_single_type_id(group.getGroup(pop_name), "node_type_id");  // One type only.
         // Check if type is in type_file.
         if (neuron_type == get_neuron_type_id<neuron_traits::BLIFATNeuron>())
             result.emplace_back(load_population<neuron_traits::BLIFATNeuron>(group, pop_name));

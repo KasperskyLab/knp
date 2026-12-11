@@ -10,10 +10,11 @@ BUILD_IMAGE_BASE_NAME="knp-build-image"
 SDK_IMAGE_NAME="kasperskydh/${SDK_IMAGE_BASE_NAME}:latest"
 SDK_IMAGE_FILE="${SCRIPT_PATH}/${SDK_IMAGE_BASE_NAME}.txz"
 
+CUDA_DISCLAIMER="${SCRIPT_PATH}/CUDA_DISCLAIMER.txt"
 EULA_FILE="${SCRIPT_PATH}/LICENSE.txt"
 
 ADD_DNS="--dns 8.8.8.8"
-KNP_PACKAGES_VERSION="2.0.0_amd64"
+KNP_PACKAGES_VERSION="2.5.0_amd64"
 
 
 function die()
@@ -26,7 +27,7 @@ function die()
 function show_eula()
 {
     while true; do
-        more "$1"
+        more $*
 		echo
         read -p "Do you accept the EULA? (y/n): " choice
         case "$choice" in
@@ -42,6 +43,10 @@ function show_eula()
 
 if ! command -v "${DOCKER_COMMAND}" &>/dev/null; then
     die "Docker isn't installed, you need to install docker package."
+fi
+
+if [ -e "${CUDA_DISCLAIMER}" ]; then
+    show_eula "${CUDA_DISCLAIMER}"
 fi
 
 if [ -e "${EULA_FILE}" ]; then

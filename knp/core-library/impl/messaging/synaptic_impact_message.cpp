@@ -22,6 +22,7 @@
 #include <spdlog/spdlog.h>
 
 #include <algorithm>
+#include <stdexcept>
 
 #include "synaptic_impact_message_impl.h"
 #include "uid_marshal.h"
@@ -165,7 +166,12 @@ std::vector<uint8_t> pack(const SynapticImpactMessage &msg)
 SynapticImpactMessage unpack(const marshal::SynapticImpactMessage *s_msg)
 {
     SPDLOG_TRACE("Unpacking synaptic impact message FlatBuffers class...");
-    assert(s_msg);
+    if (s_msg == nullptr || s_msg->header() == nullptr || s_msg->presynaptic_population_uid() == nullptr ||
+        s_msg->postsynaptic_population_uid() == nullptr || s_msg->impacts() == nullptr)
+    {
+        // These fields are optional in the FlatBuffers schema, so the verifier accepts messages without them.
+        throw std::runtime_error("Invalid synaptic impact message: missing header, population UIDs or impacts.");
+    }
 
     const marshal::MessageHeader *const s_msg_header{s_msg->header()};
 

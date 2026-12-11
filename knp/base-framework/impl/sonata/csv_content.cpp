@@ -21,6 +21,9 @@
 
 #include "csv_content.h"
 
+#include <stdexcept>
+#include <string>
+
 
 namespace knp::framework::sonata
 {

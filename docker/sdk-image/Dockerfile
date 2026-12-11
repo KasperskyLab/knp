@@ -48,7 +48,7 @@ RUN \
   && cd /knp
 
 COPY NOTICE.txt .
-COPY *.deb /knp/
+COPY *${KNP_VERSION}*.deb /knp/
 
 RUN wget \
   ${ALTAI_BACKEND_URL}/${ALTAI_PACKAGE_VERSION}/${ALTAI_PACKAGE_NAME}_${ALTAI_PACKAGE_VERSION}_release_${TARGETPLATFORM}.deb \

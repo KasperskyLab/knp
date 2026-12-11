@@ -19,12 +19,15 @@
  * limitations under the License.
  */
 
+#include <flatbuffers/flatbuffers.h>
+#include <knp/core/messaging/message_envelope.h>
 #include <knp/core/messaging/messaging.h>
 #include <knp/core/subscription.h>
 
 #include <tests_common.h>
 
 #include <sstream>
+#include <stdexcept>
 
 
 namespace knp::tesing
@@ -86,6 +89,39 @@ TEST(MessageSuite, SubscriptionTest)
 }
 
 
+TEST(MessageSuite, SpikeMessageWithImpossibleIndexCountTest)
+{
+    const knp::core::messaging::MessageHeader header{knp::core::UID{}, 0};
+    std::stringstream stream;
+    stream << header << " 18446744073709551615";
+
+    knp::core::messaging::SpikeMessage msg;
+    ASSERT_THROW(stream >> msg, std::runtime_error);
+}
+
+
+TEST(MessageSuite, SpikeMessageWithFewerIndexesThanDeclaredTest)
+{
+    const knp::core::messaging::MessageHeader header{knp::core::UID{}, 0};
+    std::stringstream stream;
+    stream << header << " 3 1 2";
+
+    knp::core::messaging::SpikeMessage msg;
+    ASSERT_THROW(stream >> msg, std::runtime_error);
+}
+
+
+TEST(MessageSuite, SynapticImpactMessageWithImpossibleImpactCountTest)
+{
+    const knp::core::messaging::MessageHeader header{knp::core::UID{}, 0};
+    std::stringstream stream;
+    stream << header << " " << knp::core::UID{} << " " << knp::core::UID{} << " 0 18446744073709551615";
+
+    knp::core::messaging::SynapticImpactMessage msg;
+    ASSERT_THROW(stream >> msg, std::runtime_error);
+}
+
+
 TEST(MessageSuite, HeaderIOTest)
 {
     std::stringstream stream;
@@ -99,5 +135,39 @@ TEST(MessageSuite, HeaderIOTest)
     ASSERT_EQ(header_in.sender_uid_, header_out.sender_uid_);
     ASSERT_EQ(header_in.send_time_, header_out.send_time_);
 }
+
+namespace
+{
+// Build an envelope that holds an empty table of the given message type (1 - spike, 2 - synaptic impact).
+// Every field of the message table is optional in the schema, so such a buffer passes FlatBuffers verification.
+std::vector<uint8_t> make_envelope_with_empty_message(uint8_t message_type)
+{
+    flatbuffers::FlatBufferBuilder builder;
+    const auto start = builder.StartTable();
+    const auto message = flatbuffers::Offset<void>(builder.EndTable(start));
+
+    const auto envelope_start = builder.StartTable();
+    builder.AddElement<uint8_t>(4, message_type, 0);
+    builder.AddOffset(6, message);
+    const auto envelope = flatbuffers::Offset<void>(builder.EndTable(envelope_start));
+    builder.Finish(envelope);
+    return {builder.GetBufferPointer(), builder.GetBufferPointer() + builder.GetSize()};
+}
+}  // namespace
+
+
+TEST(MessageSuite, EnvelopeWithoutSpikeMessageFieldsTest)
+{
+    const auto buffer = make_envelope_with_empty_message(1);
+    ASSERT_THROW(knp::core::messaging::extract_from_envelope(buffer), std::runtime_error);
+}
+
+
+TEST(MessageSuite, EnvelopeWithoutSynapticImpactMessageFieldsTest)
+{
+    const auto buffer = make_envelope_with_empty_message(2);
+    ASSERT_THROW(knp::core::messaging::extract_from_envelope(buffer), std::runtime_error);
+}
+
 
 }  // namespace knp::tesing

@@ -35,6 +35,8 @@
 #include <tests_common.h>
 
 #include <fstream>
+#include <stdexcept>
+#include <string>
 #include <random>
 #include <vector>
 
@@ -128,6 +130,31 @@ TEST_F(WrongMagicNumberJsonSuite, JsonTestStrict)
 {
     ASSERT_ANY_THROW(knp::framework::io::storage::native::load_messages_from_json(
         path_to_json_, uid_, true));  //!OCLINT(False positive)
+}
+
+
+TEST(MalformedJsonSuite, WrongValueTypesTest)
+{
+    const std::vector<std::string> malformed = {
+        R"({"attributes": 5, "spikes": {}})",
+        R"({"attributes": [{"name": 5}], "spikes": {}})",
+        R"({"attributes": [{"name": "version", "value": "x"}], "spikes": {}})",
+        R"({"spikes": {"node_ids": {"value": ["a"]}, "timestamps": {"value": [1.0]}}})",
+        R"({"spikes": {"node_ids": {"value": [1]}, "timestamps": {"value": ["b"]}}})",
+        R"([1, 2])"};
+
+    const knp::core::UID uid;
+    const std::string path = "malformed.json";
+    for (const auto &content : malformed)
+    {
+        {
+            std::ofstream file(path);
+            file << content;
+        }
+        // Must be a clean exception, not a crash or undefined behavior.
+        ASSERT_THROW(
+            knp::framework::io::storage::native::load_messages_from_json(path, uid, false), std::runtime_error);
+    }
 }
 
 

@@ -21,6 +21,8 @@
 
 #include <spdlog/spdlog.h>
 
+#include <stdexcept>
+
 #include "spike_message_impl.h"
 #include "uid_marshal.h"
 
@@ -122,7 +124,12 @@ SpikeMessage unpack(const marshal::SpikeMessage *s_msg)
 {
     SPDLOG_TRACE("Unpacking spike message FlatBuffers class...");
 
-    assert(s_msg);
+    if (s_msg == nullptr || s_msg->header() == nullptr || s_msg->neuron_indexes() == nullptr)
+    {
+        // Header and neuron indexes are optional in the FlatBuffers schema, so the verifier accepts messages without
+        // them.
+        throw std::runtime_error("Invalid spike message: missing header or neuron indexes.");
+    }
 
     const marshal::MessageHeader *const s_msg_header{s_msg->header()};
 
@@ -131,22 +138,5 @@ SpikeMessage unpack(const marshal::SpikeMessage *s_msg)
          s_msg_header->send_time()},
         {s_msg->neuron_indexes()->begin(), s_msg->neuron_indexes()->end()}};
 }
-
-
-/*
-SpikeMessage unpack(const void *buffer)
-{
-    SPDLOG_TRACE("Unpacking spike message buffer...");
-    const marshal::SpikeMessage *const s_msg{marshal::GetSpikeMessage(buffer)};
-    return unpack(s_msg);
-}
-
-
-SpikeMessage unpack(std::vector<uint8_t> &buffer)
-{
-    SPDLOG_TRACE("Unpacking spike message vector buffer...");
-    return unpack(buffer.data());
-}
-*/
 
 }  // namespace knp::core::messaging
