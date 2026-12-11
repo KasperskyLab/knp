@@ -72,9 +72,6 @@ public:
     auto get_rc_size() const { return std::make_pair(values_.size(), header_.size()); }
 
 private:
-    size_t get_row_index(size_t row) const;
-    size_t get_column_index(const std::string &col) const;
-
     std::vector<std::string> header_;
     std::unordered_map<std::string, size_t> header_index_;
     std::vector<std::vector<std::string>> values_;

@@ -52,8 +52,7 @@ namespace
 int read_single_type_id(const HighFive::Group &group, const char *dataset_name)
 {
     const auto values = group.getDataSet(dataset_name).read<std::vector<int>>();
-    if (values.empty())
-        throw std::runtime_error(std::string{"Dataset \""} + dataset_name + "\" has no values.");
+    if (values.empty()) throw std::runtime_error(std::string{"Dataset \""} + dataset_name + "\" has no values.");
     return values[0];
 }
 }  // namespace

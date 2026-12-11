@@ -63,8 +63,6 @@ TEST(PopulationSuite, RemoveNeurons)
 
     const std::vector<size_t> indexes_to_remove{1, 3, 5};
 
-    assert(indexes_to_remove.size() < neurons_count);
-
     const auto prev_size = population.size();
     population.remove_neurons(indexes_to_remove);
 

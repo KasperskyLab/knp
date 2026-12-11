@@ -33,9 +33,11 @@ namespace knp::core::messaging
 
 bool SynapticImpact::operator==(const SynapticImpact &other) const
 {
+    constexpr float epsilon = std::numeric_limits<float>::epsilon();
     return connection_index_ == other.connection_index_ &&
            presynaptic_neuron_index_ == other.presynaptic_neuron_index_ &&
-           postsynaptic_neuron_index_ == other.postsynaptic_neuron_index_ && impact_value_ == other.impact_value_;
+           postsynaptic_neuron_index_ == other.postsynaptic_neuron_index_ &&
+           fabs(impact_value_ - other.impact_value_) < epsilon;
 }
 
 
@@ -77,24 +79,40 @@ std::ostream &operator<<(std::ostream &stream, const SynapticImpactMessage &msg)
 
 std::istream &operator>>(std::istream &stream, SynapticImpactMessage &msg)
 {
+    if (stream.fail() && !stream.eof()) throw std::runtime_error("Reading from a bad stream.");
+    if (stream.eof())
+    {
+        SPDLOG_DEBUG("Stream finished, no message read.");
+        return stream;
+    }
+
     size_t impacts_count = 0;
-    int forcing_buf;
-    stream >> msg.header_ >> msg.postsynaptic_population_uid_ >> msg.presynaptic_population_uid_ >> forcing_buf >>
-        impacts_count;
+    SynapticImpactMessage msg_buffer;
+    int forcing_buf = 0;
+    stream >> msg_buffer.header_ >> msg_buffer.postsynaptic_population_uid_ >> msg_buffer.presynaptic_population_uid_ >>
+        forcing_buf >> impacts_count;
+    if (stream.fail()) throw std::runtime_error("I/O error while reading synaptic impact header.");
 
-    if (!stream) throw std::runtime_error("Malformed synaptic impact message: cannot read header or impact count.");
+    msg_buffer.is_forcing_ = static_cast<bool>(forcing_buf);
 
-    msg.is_forcing_ = forcing_buf;
-    if (0 == impacts_count) return stream;
+    if (impacts_count > max_impacts_per_message)
+    {
+        stream.setstate(std::istream::failbit);
+        throw std::runtime_error("Too many impacts for the message type: " + std::to_string(impacts_count));
+    }
 
-    // The count comes from the stream, so grow the vector only as the values actually arrive.
-    msg.impacts_.clear();
+    msg_buffer.impacts_.reserve(impacts_count);
     for (size_t i = 0; i < impacts_count; ++i)
     {
-        msg.impacts_.emplace_back();
-        if (!(stream >> msg.impacts_.back()))
-            throw std::runtime_error("Malformed synaptic impact message: fewer impacts than declared.");
+        SynapticImpact impact;
+        stream >> impact;
+        if (stream.fail())
+            throw std::runtime_error(
+                "Unable to read all required impacts from the stream: read " + std::to_string(i) + "/" +
+                std::to_string(impacts_count));
+        msg_buffer.impacts_.push_back(std::move(impact));
     }
+    msg = std::move(msg_buffer);
     return stream;
 }
 

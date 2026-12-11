@@ -57,20 +57,35 @@ std::ostream &operator<<(std::ostream &stream, const SpikeMessage &msg)
 
 std::istream &operator>>(std::istream &stream, SpikeMessage &msg)
 {
+    if (stream.fail() && !stream.eof()) throw std::runtime_error("Reading from a bad stream.");
+    if (stream.eof())
+    {
+        SPDLOG_DEBUG("Stream finished, no message read.");
+        return stream;
+    }
+
+    SpikeMessage msg_buffer;
     size_t neurons_count = 0;
-    stream >> msg.header_.sender_uid_ >> msg.header_.send_time_ >> neurons_count;
-    if (!stream) throw std::runtime_error("Malformed spike message: cannot read header or neuron count.");
+    stream >> msg_buffer.header_.sender_uid_ >> msg_buffer.header_.send_time_ >> neurons_count;
+    if (stream.fail()) throw std::runtime_error("I/O error while reading a spike message header.");
 
-    if (0 == neurons_count) return stream;
+    if (neurons_count > max_spikes_per_message)
+    {
+        stream.setstate(std::istream::failbit);
+        throw std::runtime_error("Too many spikes for the message type: " + std::to_string(neurons_count));
+    }
 
-    // The count comes from the stream, so grow the vector only as the values actually arrive.
-    msg.neuron_indexes_.clear();
+    msg_buffer.neuron_indexes_.reserve(neurons_count);
     for (size_t i = 0; i < neurons_count; ++i)
     {
-        msg.neuron_indexes_.emplace_back();
-        if (!(stream >> msg.neuron_indexes_.back()))
-            throw std::runtime_error("Malformed spike message: fewer neuron indexes than declared.");
+        SpikeIndex index = 0;
+        stream >> index;
+        if (stream.fail())
+            throw std::runtime_error(
+                "Unable to read all the spikes, read " + std::to_string(i) + "/" + std::to_string(neurons_count));
+        msg_buffer.neuron_indexes_.push_back(index);
     }
+    msg = std::move(msg_buffer);
     return stream;
 }
 
@@ -101,7 +116,8 @@ SpikeMessage unpack(const marshal::SpikeMessage *s_msg)
 
     if (s_msg == nullptr || s_msg->header() == nullptr || s_msg->neuron_indexes() == nullptr)
     {
-        // Header and neuron indexes are optional in the FlatBuffers schema, so the verifier accepts messages without them.
+        // Header and neuron indexes are optional in the FlatBuffers schema, so the verifier accepts messages without
+        // them.
         throw std::runtime_error("Invalid spike message: missing header or neuron indexes.");
     }
 
@@ -112,22 +128,5 @@ SpikeMessage unpack(const marshal::SpikeMessage *s_msg)
          s_msg_header->send_time()},
         {s_msg->neuron_indexes()->begin(), s_msg->neuron_indexes()->end()}};
 }
-
-
-/*
-SpikeMessage unpack(const void *buffer)
-{
-    SPDLOG_TRACE("Unpacking spike message buffer...");
-    const marshal::SpikeMessage *const s_msg{marshal::GetSpikeMessage(buffer)};
-    return unpack(s_msg);
-}
-
-
-SpikeMessage unpack(std::vector<uint8_t> &buffer)
-{
-    SPDLOG_TRACE("Unpacking spike message vector buffer...");
-    return unpack(buffer.data());
-}
-*/
 
 }  // namespace knp::core::messaging

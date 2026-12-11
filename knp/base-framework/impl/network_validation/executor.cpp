@@ -39,8 +39,8 @@ knp::core::UID Executor::add_validator(std::string name, PopulationValidator val
 knp::core::UID Executor::add_validator(PopulationValidator validator)
 {
     knp::core::UID uid;
-    population_validators_[uid] = {
-        "Population validator #" + std::to_string(population_validators_.size()), std::move(validator)};
+    size_t pop_size = population_validators_.size();
+    population_validators_[uid] = {"Population validator #" + std::to_string(pop_size), std::move(validator)};
     return uid;
 }
 
@@ -56,8 +56,8 @@ knp::core::UID Executor::add_validator(std::string name, ProjectionValidator val
 knp::core::UID Executor::add_validator(ProjectionValidator validator)
 {
     knp::core::UID uid;
-    projection_validators_[uid] = {
-        "Projection validator #" + std::to_string(projection_validators_.size()), std::move(validator)};
+    size_t proj_size = projection_validators_.size();
+    projection_validators_[uid] = {"Projection validator #" + std::to_string(proj_size), std::move(validator)};
     return uid;
 }
 
@@ -73,8 +73,8 @@ knp::core::UID Executor::add_validator(std::string name, NetworkValidator valida
 knp::core::UID Executor::add_validator(NetworkValidator validator)
 {
     knp::core::UID uid;
-    network_validators_[uid] = {
-        "Network validator #" + std::to_string(network_validators_.size()), std::move(validator)};
+    size_t net_size = network_validators_.size();
+    network_validators_[uid] = {"Network validator #" + std::to_string(net_size), std::move(validator)};
     return uid;
 }
 

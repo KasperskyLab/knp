@@ -41,11 +41,11 @@ struct MessageHeader
     /**
      * @brief UID of the object that sent the message.
      */
-    knp::core::UID sender_uid_;
+    knp::core::UID sender_uid_{false};
     /**
      * @brief Index of the network execution step.
      */
-    Step send_time_;
+    Step send_time_ = 0;
 };
 
 

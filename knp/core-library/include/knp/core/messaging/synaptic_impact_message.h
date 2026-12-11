@@ -83,6 +83,9 @@ struct SynapticImpact
 #    pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
 #endif
 
+constexpr size_t max_impacts_per_message = std::numeric_limits<uint32_t>::max();
+
+
 /**
  * @brief Structure of the synaptic impact message.
  */
@@ -101,12 +104,12 @@ struct SynapticImpactMessage
     /**
      * @brief UID of the population that sends spikes to the projection.
      */
-    UID presynaptic_population_uid_;
+    UID presynaptic_population_uid_{false};
 
     /**
      * @brief UID of the population that receives impacts from the projection.
      */
-    UID postsynaptic_population_uid_;
+    UID postsynaptic_population_uid_{false};
 
     /**
      * @brief Boolean value that defines whether the signal is from a projection without plasticity.

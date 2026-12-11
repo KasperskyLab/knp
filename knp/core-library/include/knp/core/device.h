@@ -67,7 +67,17 @@ public:
      * @brief Device move constructor.
      * @param device device object to move.
      */
-    explicit Device(Device &&device) : base_{std::move(device.base_)} {}
+    Device(Device &&device) noexcept : base_{std::move(device.base_)} {}
+    /**
+     * @brief Move assignment operator.
+     * @param device device object to move.
+     * @return reference to the modified object.
+     */
+    Device &operator=(Device &&device) noexcept
+    {
+        base_ = std::move(device.base_);
+        return *this;
+    }
     /**
      * @brief Device destructor.
      *

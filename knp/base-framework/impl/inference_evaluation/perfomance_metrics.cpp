@@ -57,7 +57,8 @@ float get_accuracy(size_t true_positives, size_t false_negatives, size_t false_p
 
 float get_f_score(float precision, float recall)
 {
-    if (precision * recall == 0) return 0.F;
+    constexpr float epsilon = std::numeric_limits<float>::epsilon();
+    if (precision + recall < epsilon) return 0.F;
     return 2.F * precision * recall / (precision + recall);
 }
 
