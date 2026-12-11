@@ -77,12 +77,16 @@ struct SynapticImpact
     bool operator==(const SynapticImpact &) const;
 };
 
+
 // This is a GCC specific fix. Generated move constructor in SynapticImpactMessage generates a false positive warning.
 #if defined(__GNUG__) && !defined(__clang__)
 #    pragma GCC diagnostic push
 #    pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
 #endif
 
+/**
+ * @brief Maximum synaptic impacts count in the message.
+ */
 constexpr size_t max_impacts_per_message = std::numeric_limits<uint32_t>::max();
 
 
