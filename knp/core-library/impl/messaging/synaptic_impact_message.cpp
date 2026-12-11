@@ -123,52 +123,6 @@ std::istream &operator>>(std::istream &stream, SynapticImpactMessage &msg)
 }
 
 
-//std::istream &operator>>(std::istream &stream, SpikeMessage &msg)
-//{
-//    size_t neurons_count = 0;
-//    SpikeMessage msg_buffer;
-//    stream >> msg_buffer.header_.sender_uid_ >> msg_buffer.header_.send_time_ >> neurons_count;
-//    if (stream.bad())
-//        throw std::runtime_error("I/O error while reading a spike message header.");
-//
-//    if (stream.eof())
-//    {
-//        // The stream has ended.
-//        SPDLOG_DEBUG("Unable to read message from the stream: EOF.");
-//        return stream;
-//    }
-//
-//    if (stream.fail())
-//        throw std::runtime_error("Incorrect spike message header when reading from a stream.");
-//
-//    if (neurons_count > max_spikes_per_message)
-//    {
-//        stream.setstate(std::istream::failbit);
-//        throw std::runtime_error("Too many spikes for the message type: " + std::to_string(neurons_count));
-//    }
-//
-//    if (0 == neurons_count)
-//    {
-//        // Empty message, not an error.
-//        msg = std::move(msg_buffer);
-//        return stream;
-//    }
-//
-//    msg_buffer.neuron_indexes_.reserve(neurons_count);
-//
-//    for (size_t i = 0; i < neurons_count; ++i)
-//    {
-//        SpikeIndex index = 0;
-//        stream >> index;
-//        if (stream.fail()) throw std::runtime_error("Unable to read all the spikes, read " + std::to_string(i)
-//                                                    + "/" + std::to_string(neurons_count));
-//        msg_buffer.neuron_indexes_.push_back(index);
-//    }
-//    msg = std::move(msg_buffer);
-//    return stream;
-//}
-
-
 ::flatbuffers::uoffset_t pack_internal(::flatbuffers::FlatBufferBuilder &builder, const SynapticImpactMessage &msg)
 {
     SPDLOG_TRACE("Packing synaptic impact message...");
