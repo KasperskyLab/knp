@@ -84,7 +84,8 @@ void add_neuron_type_to_csv(const fs::path &csv_path)
                 "Could not find column \"" + column_name + "\" in file \"" + csv_path.string() + "\".");
     }
     // Header is okay, check if type exists already.
-    size_t height = csv_file.get_rc_size().first - 1;
+    const size_t row_count = csv_file.get_rc_size().first;
+    const size_t height = row_count == 0 ? 0 : row_count - 1;
     for (size_t row_id = 0; row_id < height; ++row_id)
     {
         if (csv_file.get_value<int>(row_id, "node_type_id") == get_neuron_type_id<Neuron>())
@@ -114,7 +115,8 @@ void add_synapse_type_to_csv(const fs::path &csv_path)
                     "Could not find column \"" + column_name + "\" in file \"" + csv_path.string() + "\".");
         }
         // Header is okay, check if type exists already.
-        size_t height = csv_file.get_rc_size().first - 1;
+        const size_t row_count = csv_file.get_rc_size().first;
+        const size_t height = row_count == 0 ? 0 : row_count - 1;
         for (size_t row_id = 0; row_id < height; ++row_id)
         {
             int type_id = csv_file.get_value<int>(row_id, "edge_type_id");

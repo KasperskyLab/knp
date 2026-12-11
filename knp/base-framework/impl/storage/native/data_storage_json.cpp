@@ -134,16 +134,17 @@ bool is_json_has_magic(const rapidjson::Document &doc)  // cppcheck-suppress con
 // clang-format on
 {
     const std::string magic = "magic";
-    if (!doc.HasMember("attributes")) return false;
+    if (!doc.IsObject() || !doc.HasMember("attributes") || !doc["attributes"].IsArray()) return false;
     const auto &attributes = doc["attributes"].GetArray();
 
     bool has_magic = false;
     for (auto group_iter = attributes.Begin(); group_iter != attributes.End(); ++group_iter)
     {
         const auto &group = *group_iter;
-        if (group.HasMember("name") && group["name"].GetString() == magic)
+        if (!group.IsObject()) continue;
+        if (group.HasMember("name") && group["name"].IsString() && group["name"].GetString() == magic)
         {
-            if (group.HasMember("value") && group["value"].GetInt() != MAGIC_NUMBER) break;
+            if (group.HasMember("value") && (!group["value"].IsInt() || group["value"].GetInt() != MAGIC_NUMBER)) break;
             has_magic = true;
             break;
         }
@@ -158,14 +159,16 @@ bool is_correct_version(const rapidjson::Document &doc)  // cppcheck-suppress co
 {
     const std::string version_str = "version";
 
-    if (!doc.HasMember("attributes")) return false;
+    if (!doc.IsObject() || !doc.HasMember("attributes") || !doc["attributes"].IsArray()) return false;
     const auto &attributes = doc["attributes"].GetArray();
 
     for (auto group_iter = attributes.Begin(); group_iter != attributes.End(); ++group_iter)
     {
         const auto &group = *group_iter;
 
-        if (!group.HasMember("name") || group["name"].GetString() != version_str) continue;
+        if (!group.IsObject() || !group.HasMember("name") || !group["name"].IsString() ||
+            group["name"].GetString() != version_str)
+            continue;
         if (!group.HasMember("value") || !group["value"].IsArray()) return false;
 
         const auto &version_arr = group["value"].GetArray();
@@ -177,6 +180,7 @@ bool is_correct_version(const rapidjson::Document &doc)  // cppcheck-suppress co
         for (auto val_iter = version_arr.Begin(); val_iter != version_arr.End(); ++val_iter)
         {
             // std::transform isn't compiled by MSVC.
+            if (!val_iter->IsInt()) return false;
             version.push_back(val_iter->GetInt());  // cppcheck-suppress useStlAlgorithm
         }
 
@@ -204,6 +208,7 @@ auto read_nodes(const rapidjson::Document::Object &spikes_group)
     for (auto val_iter = nodes_array.Begin(); val_iter != nodes_array.End(); ++val_iter)
     {
         // std::transform isn't compiled by MSVC.
+        if (!val_iter->IsInt()) throw std::runtime_error("Node ID in JSON data file is not an integer.");
         nodes.push_back(val_iter->GetInt());  // cppcheck-suppress useStlAlgorithm
     }
 
@@ -228,6 +233,7 @@ auto read_timestamps(const rapidjson::Document::Object &spikes_group)
     for (auto val_iter = timestamps_array.Begin(); val_iter != timestamps_array.End(); ++val_iter)
     {
         // std::transform isn't compiled by MSVC.
+        if (!val_iter->IsNumber()) throw std::runtime_error("Timestamp in JSON data file is not a number.");
         timestamps.push_back(static_cast<float>(val_iter->GetDouble()));  // cppcheck-suppress useStlAlgorithm
     }
 
@@ -251,7 +257,7 @@ KNP_DECLSPEC std::vector<core::messaging::SpikeMessage> load_messages_from_json(
     }
     if (!is_correct_version(doc)) SPDLOG_WARN("Unable to verify file version.");
 
-    if (!doc.HasMember("spikes") || !doc["spikes"].IsObject())
+    if (!doc.IsObject() || !doc.HasMember("spikes") || !doc["spikes"].IsObject())
         throw std::runtime_error("Unable to find \"spikes\" group in data file.");
     const auto &spikes_group = doc["spikes"].GetObj();
 

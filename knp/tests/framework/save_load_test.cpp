@@ -28,6 +28,10 @@
 
 #include <boost/preprocessor/seq/for_each.hpp>
 
+#include <fstream>
+#include <stdexcept>
+#include <string>
+
 
 namespace
 {
@@ -139,6 +143,37 @@ TEST_F(SaveLoadNetworkSuite, SaveTest)
     ASSERT_TRUE(std::filesystem::is_regular_file(path_to_network_ / "network/projections.h5"));
     ASSERT_TRUE(std::filesystem::is_regular_file(path_to_network_ / "network/neurons.csv"));
     ASSERT_TRUE(std::filesystem::is_regular_file(path_to_network_ / "network/synapses.csv"));
+}
+
+
+TEST_F(SaveLoadNetworkSuite, SaveWithHeaderOnlyTypesCsvTest)
+{
+    auto network = make_simple_network<knp::neuron_traits::BLIFATNeuron>();
+    path_to_network_ = ".";
+    knp::framework::sonata::save_network(network, path_to_network_);
+
+    // Leave only the header row in the neuron types CSV, so the file contains no data rows.
+    const auto neurons_csv = path_to_network_ / "network/neurons.csv";
+    std::string header;
+    {
+        std::ifstream csv_in(neurons_csv);
+        std::getline(csv_in, header);
+    }
+    {
+        std::ofstream csv_out(neurons_csv, std::ios::trunc);
+        csv_out << header << "\n";
+    }
+
+    // Must not read out of bounds because of the row count underflow: it writes the type row and returns.
+    ASSERT_NO_THROW(knp::framework::sonata::save_network(network, path_to_network_));
+
+    size_t line_count = 0;
+    {
+        std::ifstream csv_in(neurons_csv);
+        std::string line;
+        while (std::getline(csv_in, line)) ++line_count;
+    }
+    ASSERT_GT(line_count, 1u);
 }
 
 

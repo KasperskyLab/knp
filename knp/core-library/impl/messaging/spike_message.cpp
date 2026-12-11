@@ -21,6 +21,8 @@
 
 #include <spdlog/spdlog.h>
 
+#include <stdexcept>
+
 #include "spike_message_impl.h"
 #include "uid_marshal.h"
 
@@ -57,13 +59,17 @@ std::istream &operator>>(std::istream &stream, SpikeMessage &msg)
 {
     size_t neurons_count = 0;
     stream >> msg.header_.sender_uid_ >> msg.header_.send_time_ >> neurons_count;
+    if (!stream) throw std::runtime_error("Malformed spike message: cannot read header or neuron count.");
 
     if (0 == neurons_count) return stream;
 
-    msg.neuron_indexes_.resize(neurons_count);
+    // The count comes from the stream, so grow the vector only as the values actually arrive.
+    msg.neuron_indexes_.clear();
     for (size_t i = 0; i < neurons_count; ++i)
     {
-        stream >> msg.neuron_indexes_[i];
+        msg.neuron_indexes_.emplace_back();
+        if (!(stream >> msg.neuron_indexes_.back()))
+            throw std::runtime_error("Malformed spike message: fewer neuron indexes than declared.");
     }
     return stream;
 }
@@ -93,7 +99,11 @@ SpikeMessage unpack(const marshal::SpikeMessage *s_msg)
 {
     SPDLOG_TRACE("Unpacking spike message FlatBuffers class...");
 
-    assert(s_msg);
+    if (s_msg == nullptr || s_msg->header() == nullptr || s_msg->neuron_indexes() == nullptr)
+    {
+        // Header and neuron indexes are optional in the FlatBuffers schema, so the verifier accepts messages without them.
+        throw std::runtime_error("Invalid spike message: missing header or neuron indexes.");
+    }
 
     const marshal::MessageHeader *const s_msg_header{s_msg->header()};
 
