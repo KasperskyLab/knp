@@ -57,19 +57,17 @@ std::ostream &operator<<(std::ostream &stream, const SpikeMessage &msg)
 
 std::istream &operator>>(std::istream &stream, SpikeMessage &msg)
 {
-    size_t neurons_count = 0;
-    SpikeMessage msg_buffer;
-    stream >> msg_buffer.header_.sender_uid_ >> msg_buffer.header_.send_time_ >> neurons_count;
-    if (stream.bad()) throw std::runtime_error("I/O error while reading a spike message header.");
-
+    if (stream.fail() && !stream.eof()) throw std::runtime_error("Reading from a bad stream.");
     if (stream.eof())
     {
-        // The stream has ended.
-        SPDLOG_DEBUG("Unable to read message from the stream: EOF.");
+        SPDLOG_DEBUG("Stream finished, no message read.");
         return stream;
     }
 
-    if (stream.fail()) throw std::runtime_error("Incorrect spike message header when reading from a stream.");
+    SpikeMessage msg_buffer;
+    size_t neurons_count = 0;
+    stream >> msg_buffer.header_.sender_uid_ >> msg_buffer.header_.send_time_ >> neurons_count;
+    if (stream.fail()) throw std::runtime_error("I/O error while reading a spike message header.");
 
     if (neurons_count > max_spikes_per_message)
     {
@@ -77,15 +75,7 @@ std::istream &operator>>(std::istream &stream, SpikeMessage &msg)
         throw std::runtime_error("Too many spikes for the message type: " + std::to_string(neurons_count));
     }
 
-    if (0 == neurons_count)
-    {
-        // Empty message, not an error.
-        msg = std::move(msg_buffer);
-        return stream;
-    }
-
     msg_buffer.neuron_indexes_.reserve(neurons_count);
-
     for (size_t i = 0; i < neurons_count; ++i)
     {
         SpikeIndex index = 0;

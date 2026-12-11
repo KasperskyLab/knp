@@ -50,7 +50,7 @@ TEST(SlicingGenerators, SynapseSlicing)
     {
         for (size_t i = 0; i < projection.size(); ++i)
         {
-            constexpr float epsilon = 1e-10f;
+            constexpr float epsilon = std::numeric_limits<float>::epsilon();
             const DeltaProjection::Synapse &synapse = projection[i];
             const knp::synapse_traits::synapse_parameters<knp::synapse_traits::DeltaSynapse> synapse_traits_actual =
                 std::get<0>(synapse);

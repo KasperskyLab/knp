@@ -75,7 +75,7 @@ if (KNP_BUILD_CUDA)
 endif()
 
 # Highfive is really used in tester.
-target_link_libraries("${PROJECT_NAME}" PRIVATE gtest gtest_main spdlog::spdlog_header_only HighFive)
+target_link_libraries("${PROJECT_NAME}" PRIVATE gtest gtest_main spdlog::spdlog_header_only flatbuffers HighFive)
 
 add_dependencies("${PROJECT_NAME}" knp-base-framework-core_static)
 

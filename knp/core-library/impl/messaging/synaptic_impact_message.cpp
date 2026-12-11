@@ -33,7 +33,7 @@ namespace knp::core::messaging
 
 bool SynapticImpact::operator==(const SynapticImpact &other) const
 {
-    constexpr float epsilon = 1e-10f;
+    constexpr float epsilon = std::numeric_limits<float>::epsilon();
     return connection_index_ == other.connection_index_ &&
            presynaptic_neuron_index_ == other.presynaptic_neuron_index_ &&
            postsynaptic_neuron_index_ == other.postsynaptic_neuron_index_ &&
@@ -79,33 +79,26 @@ std::ostream &operator<<(std::ostream &stream, const SynapticImpactMessage &msg)
 
 std::istream &operator>>(std::istream &stream, SynapticImpactMessage &msg)
 {
-    size_t impacts_count = 0;
-    SynapticImpactMessage msg_buffer;
-    int forcing_buf;
-    stream >> msg_buffer.header_ >> msg_buffer.postsynaptic_population_uid_ >> msg_buffer.presynaptic_population_uid_ >>
-        forcing_buf >> impacts_count;
-    if (stream.bad()) throw std::runtime_error("I/O error while reading synaptic impact header.");
-
+    if (stream.fail() && !stream.eof()) throw std::runtime_error("Reading from a bad stream.");
     if (stream.eof())
     {
-        // The stream has ended, we don't return a message.
-        SPDLOG_DEBUG("Unable to read impact message from the stream: EOF");
+        SPDLOG_DEBUG("Stream finished, no message read.");
         return stream;
     }
-    if (stream.fail()) throw std::runtime_error("Incorrect synaptic impact message header when reading from a stream.");
 
-    msg_buffer.is_forcing_ = forcing_buf;
+    size_t impacts_count = 0;
+    SynapticImpactMessage msg_buffer;
+    int forcing_buf = 0;
+    stream >> msg_buffer.header_ >> msg_buffer.postsynaptic_population_uid_ >> msg_buffer.presynaptic_population_uid_ >>
+        forcing_buf >> impacts_count;
+    if (stream.fail()) throw std::runtime_error("I/O error while reading synaptic impact header.");
+
+    msg_buffer.is_forcing_ = static_cast<bool>(forcing_buf);
 
     if (impacts_count > max_impacts_per_message)
     {
         stream.setstate(std::istream::failbit);
         throw std::runtime_error("Too many impacts for the message type: " + std::to_string(impacts_count));
-    }
-    else if (impacts_count == 0)
-    {
-        SPDLOG_DEBUG("Empty synaptic impact message.");
-        msg = std::move(msg_buffer);
-        return stream;
     }
 
     msg_buffer.impacts_.reserve(impacts_count);
