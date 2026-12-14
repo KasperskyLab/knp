@@ -86,7 +86,7 @@ public:
      * @brief Move assignment operator.
      *
      * @param other message bus to move.
-     * @return current message bus.
+     * @return reference to the message bus after the move.
      */
     MessageBus &operator=(MessageBus &&other) noexcept;
 

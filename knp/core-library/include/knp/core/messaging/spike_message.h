@@ -41,7 +41,7 @@ namespace knp::core::messaging
 using SpikeIndex = uint32_t;
 
 /**
- * @brief Maximum number of spikes per message.
+ * @brief Maximum number of spikes that can be packed into a single message.
  */
 constexpr size_t max_spikes_per_message = std::numeric_limits<uint32_t>::max();
 

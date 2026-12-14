@@ -85,7 +85,7 @@ struct SynapticImpact
 #endif
 
 /**
- * @brief Maximum synaptic impacts count in the message.
+ * @brief Maximum number of synaptic impacts that can be packed into a single message.
  */
 constexpr size_t max_impacts_per_message = std::numeric_limits<uint32_t>::max();
 

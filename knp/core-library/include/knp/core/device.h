@@ -70,8 +70,8 @@ public:
     Device(Device &&device) noexcept : base_{std::move(device.base_)} {}
     /**
      * @brief Move assignment operator.
-     * @param device device object to move.
-     * @return reference to the modified object.
+     * @param device device to move.
+     * @return reference to the device after the move.
      */
     Device &operator=(Device &&device) noexcept
     {
