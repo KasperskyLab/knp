@@ -43,6 +43,7 @@ RUN \
     zsh \
   && apt-get -y --no-install-recommends upgrade \
   && apt-get clean \
+  && /usr/local/libexec/gcc/$(gcc -dumpmachine)/$(gcc -dumpversion)/install-tools/mkheaders \
   && chsh -s $(which zsh) \
   && sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" \
   && cd /knp
