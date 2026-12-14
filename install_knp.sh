@@ -27,13 +27,13 @@ function die()
 function show_eula()
 {
     while true; do
-        more $*
+        more "$1"
 		echo
-        read -p "Do you accept the EULA? (y/n): " choice
+        read -p "$2? (y/n): " choice
         case "$choice" in
-            [Yy]*) echo "EULA accepted.";
+            [Yy]*) echo "Accepted.";
             break;;
-            [Nn]*) die "EULA rejected. Exiting."
+            [Nn]*) die "Rejected. Exiting."
             ;;
             *) echo "Please answer yes (y) or no (n).";;
         esac
@@ -46,11 +46,11 @@ if ! command -v "${DOCKER_COMMAND}" &>/dev/null; then
 fi
 
 if [ -e "${CUDA_DISCLAIMER}" ]; then
-    show_eula "${CUDA_DISCLAIMER}"
+    show_eula "${CUDA_DISCLAIMER}" "Do you accept disclaimer"
 fi
 
 if [ -e "${EULA_FILE}" ]; then
-    show_eula "${EULA_FILE}"
+    show_eula "${EULA_FILE}" "Do you accept the EULA"
 fi
 
 if [ -e "${SDK_IMAGE_FILE}" ]; then
