@@ -43,6 +43,7 @@ RUN \
     zsh \
   && apt-get -y --no-install-recommends upgrade \
   && apt-get clean \
+  && /usr/local/libexec/gcc/$(gcc -dumpmachine)/$(gcc -dumpversion)/install-tools/mkheaders \
   && chsh -s $(which zsh) \
   && sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" \
   && cd /knp
@@ -62,4 +63,4 @@ RUN DEBIAN_FRONTEND=noninteractive dpkg -i \
   /knp/knp-examples_${KNP_VERSION}_${TARGETPLATFORM}.deb \
   /knp/knp-python3-framework_${KNP_VERSION}_${TARGETPLATFORM}.deb \
   /knp/${ALTAI_PACKAGE_NAME}_${ALTAI_PACKAGE_VERSION}_release_${TARGETPLATFORM}.deb \
-  /knp/${ALTAI_PACKAGE_NAME}_${ALTAI_PACKAGE_VERSION}-dev_release_${TARGETPLATFORM}.deb
+  /knp/${ALTAI_PACKAGE_NAME}-dev_${ALTAI_PACKAGE_VERSION}_release_${TARGETPLATFORM}.deb
