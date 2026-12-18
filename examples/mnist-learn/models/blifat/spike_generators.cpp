@@ -19,25 +19,18 @@
  * limitations under the License.
  */
 
+#include <knp/framework/io/periodic_spike_generator.h>
+
 // cppcheck-suppress missingInclude
 #include "global_config.h"
 #include "network_functions.h"
 
 
-// Generate spike patterns from training labels for BLIFAT neuron model.
-// This template specialization creates a spike generator that converts discrete label information into spike patterns
-// at specific time intervals during training. The generator sends spikes on the 11th step of each 15-step image 
-// processing cycle to avoid conflicts with image data presentation and ensure proper label synchronization.
 template <>
 std::function<knp::core::messaging::SpikeData(knp::core::Step)>
 make_training_labels_spikes_generator<knp::neuron_traits::BLIFATNeuron>(const Dataset& dataset)
 {
-    return [&dataset](knp::core::Step step)
-    {
-        knp::core::messaging::SpikeData message;
-
-        knp::core::Step local_step = step % steps_per_image;
-        if (local_step == 11) message.push_back(dataset.get_data_for_training().first[step / steps_per_image].first);
-        return message;
-    };
+    return knp::framework::io::make_periodic_spike_generator(
+        steps_per_image, 11,
+        [&dataset](knp::core::Step image) { return dataset.get_data_for_training().first[image].first; });
 }
