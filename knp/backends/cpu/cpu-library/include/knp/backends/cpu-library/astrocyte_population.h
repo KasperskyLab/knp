@@ -21,14 +21,15 @@
 
 #pragma once
 
-#include <knp/astrocyte-traits/all_traits.h>
 #include <knp/core/message_endpoint.h>
 #include <knp/core/messaging/messaging.h>
 #include <knp/core/population.h>
 #include <knp/core/projection.h>
+#include <knp/neuron-traits/all_traits.h>
 #include <knp/synapse-traits/delta.h>
 
 #include <algorithm>
+#include <cmath>
 #include <optional>
 #include <string>
 #include <type_traits>
@@ -46,9 +47,9 @@ namespace knp::backends::cpu
 {
 
 /**
- * @brief Population tag containing UIDs of controlled delta-synapse projections.
+ * @brief Population tag containing UIDs of observed and controlled delta-synapse projections.
  */
-inline constexpr auto &astrocyte_modulated_projections_tag = astrocyte_traits::astrocyte_modulated_projections_tag;
+inline constexpr auto &astrocyte_modulated_projections_tag = neuron_traits::astrocyte_modulated_projections_tag;
 
 
 /**
@@ -73,8 +74,29 @@ std::optional<core::messaging::SpikeMessage> calculate_astrocyte_population(
         endpoint.unload_messages<knp::core::messaging::SynapticImpactMessage>(pop.get_uid());
     knp::core::messaging::SpikeMessage message_out{{pop.get_uid(), step_n}, {}};
 
+    const auto &tag = neuron_traits::astrocyte_modulated_projections_tag;
+    const auto *controlled_uids =
+        pop.get_tags().exists(tag) ? &pop.get_tags().template get_tag<std::vector<knp::core::UID>>(tag) : nullptr;
     populations::calculate_pre_impact_population_state(pop, 0, pop.size());
-    populations::impact_population(pop, messages);
+    for (const auto &message : messages)
+    {
+        const bool controlled = controlled_uids && std::find(
+                                                       controlled_uids->begin(), controlled_uids->end(),
+                                                       message.header_.sender_uid_) != controlled_uids->end();
+        for (const auto &impact : message.impacts_)
+        {
+            if (controlled)
+            {
+                for (auto &astrocyte : pop)
+                    populations::impl::impact_neuron_dispatch(astrocyte, impact, message.is_forcing_);
+            }
+            else
+            {
+                populations::impl::impact_neuron_dispatch(
+                    pop[impact.postsynaptic_neuron_index_], impact, message.is_forcing_);
+            }
+        }
+    }
     populations::calculate_post_impact_population_state(pop, message_out, 0, pop.size());
 
     if (pop.get_tags().exists(astrocyte_modulated_projections_tag))
@@ -82,11 +104,10 @@ std::optional<core::messaging::SpikeMessage> calculate_astrocyte_population(
         const auto &target_uids =
             pop.get_tags().template get_tag<std::vector<knp::core::UID>>(astrocyte_modulated_projections_tag);
 
-        if (!pop.get_tags().exists(astrocyte_traits::astrocyte_original_weights_tag))
-            pop.get_tags()[astrocyte_traits::astrocyte_original_weights_tag] =
-                astrocyte_traits::AstrocyteProjectionWeights{};
-        auto &original_weights = pop.get_tags().template get_tag<astrocyte_traits::AstrocyteProjectionWeights>(
-            astrocyte_traits::astrocyte_original_weights_tag);
+        if (!pop.get_tags().exists(neuron_traits::astrocyte_original_weights_tag))
+            pop.get_tags()[neuron_traits::astrocyte_original_weights_tag] = neuron_traits::AstrocyteProjectionWeights{};
+        auto &original_weights = pop.get_tags().template get_tag<neuron_traits::AstrocyteProjectionWeights>(
+            neuron_traits::astrocyte_original_weights_tag);
 
         for (size_t i = 0; i < pop.size(); ++i)
         {
@@ -100,7 +121,7 @@ std::optional<core::messaging::SpikeMessage> calculate_astrocyte_population(
                 for (auto &projection_wrap : container)
                 {
                     std::visit(
-                        [&target_uid, &original_weights, multiplier, min_weight](auto &projection)
+                        [&target_uid, &original_weights, active, multiplier, min_weight](auto &projection)
                         {
                             using ProjectionType = std::decay_t<decltype(projection)>;
                             if constexpr (std::is_same_v<
@@ -109,7 +130,7 @@ std::optional<core::messaging::SpikeMessage> calculate_astrocyte_population(
                                 if (projection.get_uid() == target_uid)
                                 {
                                     auto &cached = original_weights[std::string(target_uid)];
-                                    const auto &weights_tag = astrocyte_traits::astrocyte_projection_weights_tag;
+                                    const auto &weights_tag = neuron_traits::astrocyte_projection_weights_tag;
                                     if (cached.empty() && projection.get_tags().exists(weights_tag))
                                         cached =
                                             projection.get_tags().template get_tag<std::vector<float>>(weights_tag);
@@ -129,8 +150,13 @@ std::optional<core::messaging::SpikeMessage> calculate_astrocyte_population(
                                     {
                                         const float original_weight =
                                             synapse_index < cached.size() ? cached[synapse_index] : 0.F;
+                                        const float modulated_weight = original_weight * multiplier;
                                         std::get<core::synapse_data>(synapse).weight_ =
-                                            std::max(original_weight * multiplier, min_weight);
+                                            active && original_weight != 0.F
+                                                ? std::copysign(
+                                                      std::max(std::abs(modulated_weight), min_weight),
+                                                      modulated_weight)
+                                                : original_weight;
                                         ++synapse_index;
                                     }
                                 }

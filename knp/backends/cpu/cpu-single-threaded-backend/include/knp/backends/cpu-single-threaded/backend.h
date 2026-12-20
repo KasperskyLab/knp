@@ -58,18 +58,7 @@ public:
     using SupportedNeurons = boost::mp11::mp_list<
         knp::neuron_traits::BLIFATNeuron, knp::neuron_traits::SynapticResourceSTDPBLIFATNeuron,
         knp::neuron_traits::AltAILIF, knp::neuron_traits::SynapticResourceSTDPAltAILIFNeuron,
-        knp::neuron_traits::LIFNeuron>;
-
-    /**
-     * @brief Astrocyte models supported by this backend.
-     */
-    using SupportedAstrocytes =
-        boost::mp11::mp_list<knp::astrocyte_traits::AstrocyteSimple, knp::astrocyte_traits::AstrocyteNonlinear>;
-
-    /**
-     * @brief All supported neuron and astrocyte models.
-     */
-    using SupportedCells = boost::mp11::mp_append<SupportedNeurons, SupportedAstrocytes>;
+        knp::neuron_traits::LIFNeuron, knp::neuron_traits::AstrocyteSimple, knp::neuron_traits::AstrocyteNonlinear>;
 
     /**
      * @brief List of synapse types supported by the single-threaded CPU backend.
@@ -79,9 +68,9 @@ public:
         knp::synapse_traits::SynapticResourceSTDPDeltaSynapse>;
 
     /**
-     * @brief List of population types based on the neuron and astrocyte models in SupportedCells.
+     * @brief List of supported population types based on neuron types specified in `SupportedNeurons`.
      */
-    using SupportedPopulations = boost::mp11::mp_transform<knp::core::Population, SupportedCells>;
+    using SupportedPopulations = boost::mp11::mp_transform<knp::core::Population, SupportedNeurons>;
 
     /**
      * @brief List of supported projection types based on synapse types specified in `SupportedSynapses`.
@@ -432,7 +421,7 @@ protected:
      * @note The population state is modified during the calculation.
      */
     std::optional<core::messaging::SpikeMessage> calculate_population(
-        knp::core::Population<knp::astrocyte_traits::AstrocyteSimple> &population);
+        knp::core::Population<knp::neuron_traits::AstrocyteSimple> &population);
 
     /**
      * @brief Calculate a population of `AstrocyteNonlinear` astrocytes.
@@ -444,7 +433,7 @@ protected:
      * @note The population state is modified during the calculation.
      */
     std::optional<core::messaging::SpikeMessage> calculate_population(
-        knp::core::Population<knp::astrocyte_traits::AstrocyteNonlinear> &population);
+        knp::core::Population<knp::neuron_traits::AstrocyteNonlinear> &population);
 
 
     /**

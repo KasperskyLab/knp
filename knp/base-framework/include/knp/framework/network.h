@@ -53,9 +53,14 @@ class KNP_DECLSPEC Network
 {
 public:
     /**
-     * @brief Population types for all registered neuron and astrocyte models.
+     * @brief List of population types based on neuron types specified in `knp::neuron_traits::AllNeurons`.
+     * 
+     * @details `AllPopulations` takes the value of `Population<NeuronType_1>, Population<NeuronType_2>, ...,
+     * Population<NeuronType_n>`, where `NeuronType_[1..n]` is the neuron type specified in
+     * `knp::neuron_traits::AllNeurons`. \n For example, if `knp::neuron_traits::AllNeurons` contains BLIFATNeuron and
+     * IzhikevichNeuron types, then `AllPopulations` = `Population<BLIFATNeuron>, Population<IzhikevichNeuron>`.
      */
-    using AllPopulations = core::AllPopulations;
+    using AllPopulations = boost::mp11::mp_transform<knp::core::Population, knp::neuron_traits::AllNeurons>;
 
     /**
      * @brief List of projection types based on synapse types specified in `knp::synapse_traits::AllSynapses`.
@@ -71,10 +76,13 @@ public:
     /**
      * @brief Population variant that contains any population type specified in `AllPopulations`.
      * 
-     * @details Each alternative is a core::Population<Model>, following the model order in core::AllCells.
-     * Both neuron and astrocyte populations are included.
-     *
-     * @see core::AllCells.
+     * @details `AllPopulationVariants` takes the value of `std::variant<PopulationType_1,..., PopulationType_n>`, where
+     * `PopulationType_[1..n]` is the population type specified in `AllPopulations`. \n For example, if `AllPopulations`
+     * contains BLIFATNeuron and IzhikevichNeuron types, then `AllPopulationVariants = std::variant<BLIFATNeuron,
+     * IzhikevichNeuron>`. \n `AllPopulationVariants` retains the same order of message types as defined in
+     * `AllPopulations`.
+     * 
+     * @see ALL_NEURONS.
      */
     using AllPopulationVariants = boost::mp11::mp_rename<AllPopulations, std::variant>;
     /**

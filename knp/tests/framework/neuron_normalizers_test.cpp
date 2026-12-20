@@ -83,8 +83,8 @@ TEST(NeuronNormalizers, NormalizeNetworkPotentials)
         std::visit(
             [](const auto& pop)
             {
-                using CellType = typename std::decay_t<decltype(pop)>::PopulationNeuronType;
-                if constexpr (knp::core::is_neuron_v<CellType>)
+                using NeuronType = typename std::decay_t<decltype(pop)>::PopulationNeuronType;
+                if constexpr (!knp::neuron_traits::is_astrocyte_v<NeuronType>)
                 {
                     for (const auto& neuron : pop)
                     {

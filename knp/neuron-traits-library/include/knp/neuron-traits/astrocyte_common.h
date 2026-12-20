@@ -1,6 +1,6 @@
 /**
- * @file type_traits.h
- * @brief Common declarations for astrocyte model parameters.
+ * @file astrocyte_common.h
+ * @brief Shared tags and weight storage for astrocyte models.
  * @author Yuliya Tsybina
  * @date 2026
  * @license Apache 2.0
@@ -26,30 +26,13 @@
 #include <vector>
 
 /**
- * @brief Namespace for astrocyte traits.
+ * @brief Namespace for neuron traits.
  */
-namespace knp::astrocyte_traits
+namespace knp::neuron_traits
 {
 
 /**
- * @brief Structure for astrocyte parameters.
- *
- * @tparam AstrocyteType astrocyte type.
- */
-template <typename AstrocyteType>
-struct astrocyte_parameters;
-
-
-/**
- * @brief Structure for astrocyte default values.
- *
- * @tparam AstrocyteType astrocyte type.
- */
-template <typename AstrocyteType>
-struct default_values;
-
-/**
- * @brief Population tag containing UIDs of delta-synapse projections controlled by an astrocyte population.
+ * @brief Population tag containing UIDs of delta-synapse projections observed and controlled by astrocytes.
  *
  * @details The tag stores `std::vector<knp::core::UID>`. Without the tag, the astrocyte tracks calcium
  * without modulating projections.
@@ -72,4 +55,4 @@ inline constexpr char astrocyte_original_weights_tag[] = "astrocyte_original_wei
 inline constexpr char astrocyte_projection_weights_tag[] = "astrocyte_projection_weights";
 
 
-}  // namespace knp::astrocyte_traits
+}  // namespace knp::neuron_traits

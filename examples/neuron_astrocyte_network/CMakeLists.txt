@@ -34,5 +34,5 @@ find_package(
     COMPONENTS program_options
     REQUIRED)
 
-add_executable("${PROJECT_NAME}" neuron_astrocyte_network.cpp)
+add_executable("${PROJECT_NAME}" neuron_astrocyte_network.cpp network.cpp observation.cpp)
 target_link_libraries("${PROJECT_NAME}" PRIVATE KNP::BaseFramework::Core Boost::program_options)

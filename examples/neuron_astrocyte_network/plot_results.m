@@ -2,7 +2,7 @@
 %> @brief Visualize spike activity, astrocyte calcium, and synaptic weights.
 %>
 %> @details Reads stimulation_multi_astro_output.csv and plots spike counts, astrocyte
-%> calcium, weight multipliers, activation counts, and individual synapse weights.
+%> calcium, weight multipliers, activation counts, window input sums, and individual synapse weights.
 %> Each figure has a Save figure button for PNG, PDF, or MATLAB FIG output.
 %>
 %> @note Set csv_file to the path of the simulation results.
@@ -32,6 +32,7 @@ csv_file = 'stimulation_multi_astro_output.csv';
 data = load_results(csv_file);
 dynamics_figure = plot_network_dynamics(data);
 synapse_figure = plot_synapse_weights(data);
+input_figure = plot_astrocyte_inputs(data);
 
 %> @brief Read simulation results from a CSV file.
 %> @param csv_file Path to the CSV written by neuron_astrocyte_network.
@@ -79,6 +80,67 @@ function fig = plot_network_dynamics(data)
 
     sgtitle(fig, 'neuron astrocyte network: 3 populations + 2 simple and 1 nonlinear astrocytes');
     add_save_button(fig, 'neuron_astrocyte_network_dynamics.png');
+end
+
+
+%> @brief Plot sliding-window input sums and calcium pulse starts.
+%> @param data Table containing simulation results.
+%> @return Figure containing the input sum of each astrocyte.
+function fig = plot_astrocyte_inputs(data)
+    fig = figure('Name', 'neuron astrocyte network: astrocyte inputs', 'Color', 'w', ...
+                 'Position', [120, 40, 1000, 850]);
+    colors = lines(3);
+    names = {'Astro 1 (Simple)', 'Astro 2 (Simple)', 'Astro 3 (Nonlinear)'};
+    reference_columns = {'Astro1_ImpactThreshold', 'Astro2_ImpactThreshold', 'Astro3_ImpactSumMax'};
+    reference_labels = {'Activation threshold', 'Activation threshold', 'Input at amplitude cap'};
+    names{3} = sprintf('Astro 3 (Nonlinear, input x%g)', data.Astro3_ImpactMultiplier(1));
+
+    for k = 1:3
+        ax = subplot(3, 1, k, 'Parent', fig);
+        prefix = sprintf('Astro%d_', k);
+        activations = data.([prefix, 'Activations']);
+        pulse_started = [activations(1) > 0; diff(activations) > 0];
+        paused = ~logical(data.([prefix, 'Accumulating']));
+        input_sum = data.([prefix, 'ImpactSum']);
+        visible_sum = input_sum;
+        visible_sum(paused) = NaN;
+
+        hold(ax, 'on');
+        plot(ax, data.Step, visible_sum, 'Color', colors(k, :), 'LineWidth', 1.5, ...
+             'DisplayName', 'Window input sum');
+        reference = data.(reference_columns{k});
+        if k == 3
+            reference = reference ./ data.Astro3_ImpactMultiplier;
+        end
+        plot(ax, data.Step, reference, '--', 'Color', [0.25, 0.25, 0.25], ...
+             'DisplayName', reference_labels{k});
+        plot(ax, data.Step(pulse_started), input_sum(pulse_started), 'o', ...
+             'Color', colors(k, :), 'MarkerFaceColor', colors(k, :), ...
+             'DisplayName', 'Calcium pulse start');
+        yline(ax, 0, ':', 'HandleVisibility', 'off');
+        limits = ylim(ax);
+        limits = limits + [-1, 1] * 0.05 * diff(limits);
+        transitions = diff([false; paused; false]);
+        starts = find(transitions == 1);
+        stops = find(transitions == -1) - 1;
+        for interval = 1:numel(starts)
+            left = data.Step(starts(interval)) - 0.5;
+            right = data.Step(stops(interval)) + 0.5;
+            shade = patch(ax, [left, right, right, left], limits([1, 1, 2, 2]), ...
+                          [0.5, 0.5, 0.5], 'FaceAlpha', 0.12, 'EdgeColor', 'none', ...
+                          'DisplayName', 'Input accumulation paused');
+            if interval > 1
+                shade.HandleVisibility = 'off';
+            end
+            uistack(shade, 'bottom');
+        end
+        ylim(ax, limits);
+        xlim(ax, [data.Step(1), data.Step(end)]);
+        hold(ax, 'off');
+        format_axes(ax, 'Signed window input sum', names{k});
+    end
+    sgtitle(fig, 'neuron astrocyte network: weighted inputs in the sliding window');
+    add_save_button(fig, 'neuron_astrocyte_network_inputs.png');
 end
 
 

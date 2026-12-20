@@ -21,9 +21,9 @@
 
 #pragma once
 
-#include <knp/astrocyte-traits/type_traits.h>
 #include <knp/core/tag.h>
 #include <knp/core/uid.h>
+#include <knp/neuron-traits/astrocyte_common.h>
 
 #include <string>
 #include <utility>
@@ -43,18 +43,18 @@ namespace knp::framework::sonata
  */
 inline void save_astrocyte_modulation(const core::TagMap &tags, HighFive::Group &group)
 {
-    if (!tags.exists(astrocyte_traits::astrocyte_modulated_projections_tag)) return;
+    if (!tags.exists(neuron_traits::astrocyte_modulated_projections_tag)) return;
     auto modulation = group.createGroup("astrocyte_modulation");
-    const auto &uids = tags.get_tag<std::vector<core::UID>>(astrocyte_traits::astrocyte_modulated_projections_tag);
+    const auto &uids = tags.get_tag<std::vector<core::UID>>(neuron_traits::astrocyte_modulated_projections_tag);
     std::vector<std::string> names;
     names.reserve(uids.size());
     for (const auto &uid : uids) names.push_back(std::string(uid));
     if (!names.empty()) modulation.createDataSet("projection_uids", names);
-    if (tags.exists(astrocyte_traits::astrocyte_original_weights_tag))
+    if (tags.exists(neuron_traits::astrocyte_original_weights_tag))
     {
         auto weights_group = modulation.createGroup("original_weights");
-        const auto &weights = tags.get_tag<astrocyte_traits::AstrocyteProjectionWeights>(
-            astrocyte_traits::astrocyte_original_weights_tag);
+        const auto &weights =
+            tags.get_tag<neuron_traits::AstrocyteProjectionWeights>(neuron_traits::astrocyte_original_weights_tag);
         for (const auto &name : names)
         {
             const auto found = weights.find(name);
@@ -79,14 +79,14 @@ inline void load_astrocyte_modulation(const HighFive::Group &group, core::TagMap
         for (const auto &name : modulation.getDataSet("projection_uids").read<std::vector<std::string>>())
             uids.emplace_back(boost::lexical_cast<boost::uuids::uuid>(name));
     }
-    tags[astrocyte_traits::astrocyte_modulated_projections_tag] = std::move(uids);
+    tags[neuron_traits::astrocyte_modulated_projections_tag] = std::move(uids);
     if (modulation.exist("original_weights"))
     {
         const auto weights_group = modulation.getGroup("original_weights");
-        astrocyte_traits::AstrocyteProjectionWeights weights;
+        neuron_traits::AstrocyteProjectionWeights weights;
         for (const auto &name : weights_group.listObjectNames())
             weights[name] = weights_group.getDataSet(name).read<std::vector<float>>();
-        tags[astrocyte_traits::astrocyte_original_weights_tag] = std::move(weights);
+        tags[neuron_traits::astrocyte_original_weights_tag] = std::move(weights);
     }
 }
 

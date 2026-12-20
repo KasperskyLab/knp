@@ -1,6 +1,6 @@
 /**
  * @file astrocyte_nonlinear_impl.h
- * @brief Spike accumulation and nonlinear calcium pulse dynamics.
+ * @brief Synaptic impact accumulation and nonlinear calcium pulse dynamics.
  * @author Yuliya Tsybina
  * @date 2026
  * @license Apache 2.0
@@ -21,8 +21,8 @@
 
 #pragma once
 
-#include <knp/astrocyte-traits/astrocyte_nonlinear.h>
 #include <knp/core/messaging/synaptic_impact_message.h>
+#include <knp/neuron-traits/astrocyte_nonlinear.h>
 
 #include <algorithm>
 #include <cmath>
@@ -33,11 +33,11 @@ namespace knp::backends::cpu::populations::impl::astrocyte_nonlinear
 {
 
 /**
- * @brief Finish an expired pulse before accepting incoming spikes.
+ * @brief Finish an expired pulse before accepting incoming impacts.
  * @param astrocyte astrocyte parameters.
  */
 inline void calculate_pre_impact_single_neuron_state_impl(
-    knp::astrocyte_traits::astrocyte_parameters<knp::astrocyte_traits::AstrocyteNonlinear> &astrocyte)
+    knp::neuron_traits::neuron_parameters<knp::neuron_traits::AstrocyteNonlinear> &astrocyte)
 {
     if (astrocyte.pulse_active_ && astrocyte.pulse_time_ > astrocyte.pulse_duration_)
     {
@@ -49,50 +49,71 @@ inline void calculate_pre_impact_single_neuron_state_impl(
 
 
 /**
- * @brief Count a spike only while the accumulation window is open.
+ * @brief Accumulate a signed synaptic impact while the window is open.
  * @param astrocyte astrocyte parameters.
- * @param impact impact message; its weight is ignored.
+ * @param impact synaptic impact with its value and output type.
  * @param is_forcing forcing flag; ignored.
  */
 inline void impact_neuron_impl(
-    knp::astrocyte_traits::astrocyte_parameters<knp::astrocyte_traits::AstrocyteNonlinear> &astrocyte,
-    const knp::core::messaging::SynapticImpact & /* impact */, bool /* is_forcing */)
+    knp::neuron_traits::neuron_parameters<knp::neuron_traits::AstrocyteNonlinear> &astrocyte,
+    const knp::core::messaging::SynapticImpact &impact, bool /* is_forcing */)
 {
-    if (!astrocyte.pulse_active_) ++astrocyte.monitored_spikes_this_step_;
+    if (astrocyte.pulse_active_) return;
+    switch (impact.synapse_type_)
+    {
+        case knp::synapse_traits::OutputType::EXCITATORY:
+            astrocyte.impact_sum_this_step_ += impact.impact_value_;
+            break;
+        case knp::synapse_traits::OutputType::INHIBITORY_CURRENT:
+        case knp::synapse_traits::OutputType::INHIBITORY_CONDUCTANCE:
+            astrocyte.impact_sum_this_step_ -= impact.impact_value_;
+            break;
+        default:
+            break;
+    }
 }
 
 
 /**
- * @brief Accumulate window spikes or calculate the current calcium sample.
+ * @brief Update the window input sum or calculate the current calcium sample.
  * @param astrocyte astrocyte parameters.
  * @return true if calcium reaches or exceeds the modulation threshold.
  */
 inline bool calculate_post_impact_single_neuron_state_impl(
-    knp::astrocyte_traits::astrocyte_parameters<knp::astrocyte_traits::AstrocyteNonlinear> &astrocyte)
+    knp::neuron_traits::neuron_parameters<knp::neuron_traits::AstrocyteNonlinear> &astrocyte)
 {
-    if (astrocyte.window_steps_ == 0 || astrocyte.window_stride_ == 0 || !(astrocyte.pulse_time_scale_ > 0.F) ||
-        !std::isfinite(astrocyte.pulse_time_scale_) || !(astrocyte.dt_ > 0.F) || !std::isfinite(astrocyte.dt_) ||
-        !(astrocyte.pulse_duration_ >= 0.F) || !std::isfinite(astrocyte.pulse_duration_))
-        throw std::invalid_argument("Invalid nonlinear astrocyte time parameters.");
+    const bool invalid_window = astrocyte.window_steps_ == 0 || astrocyte.window_stride_ == 0;
+    const bool invalid_time_scale = astrocyte.pulse_time_scale_ <= 0.F || !std::isfinite(astrocyte.pulse_time_scale_);
+    const bool invalid_time_step = astrocyte.dt_ <= 0.F || !std::isfinite(astrocyte.dt_);
+    const bool invalid_duration = astrocyte.pulse_duration_ < 0.F || !std::isfinite(astrocyte.pulse_duration_);
 
-    const auto spikes = astrocyte.monitored_spikes_this_step_;
-    astrocyte.monitored_spikes_this_step_ = 0;
+    const bool invalid_impact_multiplier =
+        astrocyte.impact_multiplier_ <= 0.F || !std::isfinite(astrocyte.impact_multiplier_);
+
+    if (invalid_window || invalid_time_scale || invalid_time_step || invalid_duration || invalid_impact_multiplier)
+        throw std::invalid_argument("Invalid nonlinear astrocyte parameters.");
+
+    const auto impact_this_step = astrocyte.impact_sum_this_step_;
+    astrocyte.impact_sum_this_step_ = 0.F;
+    astrocyte.accumulating_ = !astrocyte.pulse_active_;
+    astrocyte.last_impact_sum_ = 0.F;
     if (!astrocyte.pulse_active_)
     {
         astrocyte.calcium_ = 0.F;
-        if (astrocyte.spike_history_.size() != astrocyte.window_steps_)
+        if (astrocyte.impact_history_.size() != astrocyte.window_steps_)
         {
-            astrocyte.spike_history_.assign(astrocyte.window_steps_, 0);
-            astrocyte.spike_counter_ = 0;
+            astrocyte.impact_history_.assign(astrocyte.window_steps_, 0.F);
+            astrocyte.impact_sum_ = 0.F;
             astrocyte.window_step_ = 0;
             astrocyte.window_position_ = 0;
             astrocyte.window_check_step_ = 0;
         }
-        astrocyte.spike_counter_ -= astrocyte.spike_history_.at(astrocyte.window_position_);
-        astrocyte.spike_history_[astrocyte.window_position_] = spikes;
-        astrocyte.spike_counter_ += spikes;
+        astrocyte.impact_sum_ -= astrocyte.impact_history_.at(astrocyte.window_position_);
+        astrocyte.impact_history_[astrocyte.window_position_] = impact_this_step;
+        astrocyte.impact_sum_ += impact_this_step;
+        astrocyte.last_impact_sum_ = astrocyte.impact_sum_;
         astrocyte.window_position_ = (astrocyte.window_position_ + 1) % astrocyte.window_steps_;
-        astrocyte.total_spikes_ += spikes;
+        astrocyte.total_impact_ += impact_this_step;
         if (astrocyte.window_step_ < astrocyte.window_steps_)
         {
             if (++astrocyte.window_step_ < astrocyte.window_steps_) return false;
@@ -103,8 +124,9 @@ inline bool calculate_post_impact_single_neuron_state_impl(
             astrocyte.window_check_step_ = 0;
         }
 
-        const auto count = std::min(astrocyte.spike_counter_, astrocyte.spike_count_max_);
-        if (count == 0)
+        const auto impact_sum =
+            std::min(astrocyte.impact_sum_ * astrocyte.impact_multiplier_, astrocyte.impact_sum_max_);
+        if (impact_sum <= 0.F)
         {
             astrocyte.amplitude_ = 0.F;
             return false;
@@ -112,12 +134,12 @@ inline bool calculate_post_impact_single_neuron_state_impl(
         astrocyte.window_step_ = 0;
         astrocyte.window_position_ = 0;
         astrocyte.window_check_step_ = 0;
-        astrocyte.spike_counter_ = 0;
-        astrocyte.spike_history_.clear();
+        astrocyte.impact_sum_ = 0.F;
+        astrocyte.impact_history_.clear();
         astrocyte.amplitude_ =
             astrocyte.amplitude_max_ / (1.0 + std::exp(
                                                   -static_cast<double>(astrocyte.amplitude_slope_) *
-                                                  (static_cast<double>(count) - astrocyte.spike_midpoint_)));
+                                                  (static_cast<double>(impact_sum) - astrocyte.impact_midpoint_)));
         astrocyte.pulse_active_ = true;
         astrocyte.pulse_time_ = 0.F;
         ++astrocyte.activation_count_;

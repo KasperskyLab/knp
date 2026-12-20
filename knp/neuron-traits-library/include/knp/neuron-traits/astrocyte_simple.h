@@ -28,9 +28,9 @@
 
 
 /**
- * @brief Namespace for astrocyte traits.
+ * @brief Namespace for neuron traits.
  */
-namespace knp::astrocyte_traits
+namespace knp::neuron_traits
 {
 
 /**
@@ -39,6 +39,9 @@ namespace knp::astrocyte_traits
  * @note This type is intended to be used only as a template argument. It does not contain any data members.
  */
 struct AstrocyteSimple;
+
+template <>
+inline constexpr bool is_astrocyte_v<AstrocyteSimple> = true;
 
 
 /**
@@ -83,14 +86,24 @@ struct default_values<AstrocyteSimple>
     constexpr static bool rising_ = false;
 
     /**
-     * @brief Default value of `spike_counter_`.
+     * @brief Default value of `impact_sum_`.
      */
-    constexpr static uint64_t spike_counter_ = 0;
+    constexpr static float impact_sum_ = 0.F;
 
     /**
-     * @brief Default value of `total_spikes_`.
+     * @brief Default value of `last_impact_sum_`.
      */
-    constexpr static uint64_t total_spikes_ = 0;
+    constexpr static float last_impact_sum_ = 0.F;
+
+    /**
+     * @brief Default value of `accumulating_`.
+     */
+    constexpr static bool accumulating_ = true;
+
+    /**
+     * @brief Default value of `total_impact_`.
+     */
+    constexpr static float total_impact_ = 0.F;
 
     /**
      * @brief Default value of `activation_count_`.
@@ -98,9 +111,9 @@ struct default_values<AstrocyteSimple>
     constexpr static uint64_t activation_count_ = 0;
 
     /**
-     * @brief Default value of `monitored_spikes_this_step_`.
+     * @brief Default value of `impact_sum_this_step_`.
      */
-    constexpr static uint64_t monitored_spikes_this_step_ = 0;
+    constexpr static float impact_sum_this_step_ = 0.F;
 
     /**
      * @brief Default value of `calcium_max_`.
@@ -118,9 +131,9 @@ struct default_values<AstrocyteSimple>
     constexpr static float modulation_threshold_ = 0.2F;
 
     /**
-     * @brief Default value of `spike_threshold_`.
+     * @brief Default value of `impact_threshold_`.
      */
-    constexpr static uint64_t spike_threshold_ = 14;
+    constexpr static float impact_threshold_ = 2.F;
 
     /**
      * @brief Default value of `base_weight_`.
@@ -148,7 +161,7 @@ struct default_values<AstrocyteSimple>
  * @brief Structure for astrocyte parameters.
  */
 template <>
-struct astrocyte_parameters<AstrocyteSimple>
+struct neuron_parameters<AstrocyteSimple>
 {
     /**
      * @brief Current calcium level.
@@ -156,22 +169,22 @@ struct astrocyte_parameters<AstrocyteSimple>
     float calcium_ = default_values<AstrocyteSimple>::calcium_;
 
     /**
-     * @brief Number of steps in the sliding spike window.
+     * @brief Number of steps in the sliding input window.
      */
     uint64_t window_steps_ = default_values<AstrocyteSimple>::window_steps_;
 
     /**
-     * @brief Number of steps between checks of a full spike window.
+     * @brief Number of steps between checks of a full input window.
      */
     uint64_t window_stride_ = default_values<AstrocyteSimple>::window_stride_;
 
     /**
-     * @brief Number of filled steps in the current spike window.
+     * @brief Number of filled steps in the current input window.
      */
     uint64_t window_step_ = default_values<AstrocyteSimple>::window_step_;
 
     /**
-     * @brief Position of the next entry in the spike history.
+     * @brief Position of the next entry in the input history.
      */
     uint64_t window_position_ = default_values<AstrocyteSimple>::window_position_;
 
@@ -181,9 +194,9 @@ struct astrocyte_parameters<AstrocyteSimple>
     uint64_t window_check_step_ = default_values<AstrocyteSimple>::window_check_step_;
 
     /**
-     * @brief Circular history of monitored spike counts, one entry per window step.
+     * @brief Circular history of signed input sums, one entry per window step.
      */
-    std::vector<uint64_t> spike_history_;
+    std::vector<float> impact_history_;
 
     /**
      * @brief `true` while calcium is rising towards `calcium_max_`, `false` while it decays back towards 0.
@@ -191,16 +204,26 @@ struct astrocyte_parameters<AstrocyteSimple>
     bool rising_ = default_values<AstrocyteSimple>::rising_;
 
     /**
-     * @brief Number of monitored spikes in the current sliding window.
+     * @brief Signed sum of synaptic impacts in the current sliding window.
      * @note Updated only at zero calcium; reset when a calcium rise is activated.
      */
-    uint64_t spike_counter_ = default_values<AstrocyteSimple>::spike_counter_;
+    float impact_sum_ = default_values<AstrocyteSimple>::impact_sum_;
 
     /**
-     * @brief Cumulative number of monitored spikes counted on steps that start with zero calcium.
-     * @note Spikes received while calcium is nonzero do not contribute to this counter.
+     * @brief Window input sum recorded before an activation reset; zero while inputs are ignored.
      */
-    uint64_t total_spikes_ = default_values<AstrocyteSimple>::total_spikes_;
+    float last_impact_sum_ = default_values<AstrocyteSimple>::last_impact_sum_;
+
+    /**
+     * @brief True if inputs were accepted for accumulation on the current step.
+     */
+    bool accumulating_ = default_values<AstrocyteSimple>::accumulating_;
+
+    /**
+     * @brief Signed total of synaptic impacts accepted on steps that start with zero calcium.
+     * @note Impacts received while calcium is nonzero do not contribute to this sum.
+     */
+    float total_impact_ = default_values<AstrocyteSimple>::total_impact_;
 
     /**
      * @brief Number of times the calcium rise has been activated.
@@ -208,9 +231,9 @@ struct astrocyte_parameters<AstrocyteSimple>
     uint64_t activation_count_ = default_values<AstrocyteSimple>::activation_count_;
 
     /**
-     * @brief Number of monitored spikes received during the current step.
+     * @brief Signed sum of synaptic impacts accepted during the current step.
      */
-    uint64_t monitored_spikes_this_step_ = default_values<AstrocyteSimple>::monitored_spikes_this_step_;
+    float impact_sum_this_step_ = default_values<AstrocyteSimple>::impact_sum_this_step_;
 
     /**
      * @brief Calcium level at which calcium stops rising and starts decaying.
@@ -228,9 +251,9 @@ struct astrocyte_parameters<AstrocyteSimple>
     float modulation_threshold_ = default_values<AstrocyteSimple>::modulation_threshold_;
 
     /**
-     * @brief Number of monitored spikes required to activate the calcium rise.
+     * @brief Minimum positive input sum required to activate the calcium rise.
      */
-    uint64_t spike_threshold_ = default_values<AstrocyteSimple>::spike_threshold_;
+    float impact_threshold_ = default_values<AstrocyteSimple>::impact_threshold_;
 
     /**
      * @brief Base synapse weight; not used by the current multiplicative modulation.
@@ -253,4 +276,4 @@ struct astrocyte_parameters<AstrocyteSimple>
     float max_weight_ = default_values<AstrocyteSimple>::max_weight_;
 };
 
-}  // namespace knp::astrocyte_traits
+}  // namespace knp::neuron_traits

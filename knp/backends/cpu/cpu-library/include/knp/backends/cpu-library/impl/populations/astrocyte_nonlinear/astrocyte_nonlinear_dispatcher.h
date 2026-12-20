@@ -32,7 +32,7 @@ namespace knp::backends::cpu::populations::impl
  * @param astrocyte astrocyte parameters.
  */
 inline void calculate_pre_impact_single_neuron_state_dispatch(
-    knp::astrocyte_traits::astrocyte_parameters<knp::astrocyte_traits::AstrocyteNonlinear> &astrocyte)
+    knp::neuron_traits::neuron_parameters<knp::neuron_traits::AstrocyteNonlinear> &astrocyte)
 {
     astrocyte_nonlinear::calculate_pre_impact_single_neuron_state_impl(astrocyte);
 }
@@ -41,11 +41,11 @@ inline void calculate_pre_impact_single_neuron_state_dispatch(
 /**
  * @brief Apply a synaptic impact to an astrocyte.
  * @param astrocyte astrocyte parameters.
- * @param impact impact message; its weight is ignored.
+ * @param impact synaptic impact with its value and output type.
  * @param is_forcing forcing flag; ignored.
  */
 inline void impact_neuron_dispatch(
-    knp::astrocyte_traits::astrocyte_parameters<knp::astrocyte_traits::AstrocyteNonlinear> &astrocyte,
+    knp::neuron_traits::neuron_parameters<knp::neuron_traits::AstrocyteNonlinear> &astrocyte,
     const knp::core::messaging::SynapticImpact &impact, bool is_forcing)
 {
     astrocyte_nonlinear::impact_neuron_impl(astrocyte, impact, is_forcing);
@@ -58,7 +58,7 @@ inline void impact_neuron_dispatch(
  * @return true if calcium reaches or exceeds the modulation threshold.
  */
 inline bool calculate_post_impact_single_neuron_state_dispatch(
-    knp::astrocyte_traits::astrocyte_parameters<knp::astrocyte_traits::AstrocyteNonlinear> &astrocyte)
+    knp::neuron_traits::neuron_parameters<knp::neuron_traits::AstrocyteNonlinear> &astrocyte)
 {
     return astrocyte_nonlinear::calculate_post_impact_single_neuron_state_impl(astrocyte);
 }

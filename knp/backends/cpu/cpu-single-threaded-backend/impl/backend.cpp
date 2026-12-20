@@ -210,6 +210,24 @@ void SingleThreadedCPUBackend::_init()
     SPDLOG_DEBUG("Initializing single-threaded CPU backend...");
 
     knp::backends::cpu::init(projections_, get_message_endpoint());
+    for (const auto &population : populations_)
+    {
+        std::visit(
+            [this](const auto &pop)
+            {
+                using Model = typename std::decay_t<decltype(pop)>::PopulationNeuronType;
+                if constexpr (knp::neuron_traits::is_astrocyte_v<Model>)
+                {
+                    const auto &tag = knp::neuron_traits::astrocyte_modulated_projections_tag;
+                    if (pop.get_tags().exists(tag))
+                    {
+                        get_message_endpoint().subscribe<knp::core::messaging::SynapticImpactMessage>(
+                            pop.get_uid(), pop.get_tags().template get_tag<std::vector<knp::core::UID>>(tag));
+                    }
+                }
+            },
+            population);
+    }
 
     SPDLOG_DEBUG("Initialization finished.");
 }
@@ -262,7 +280,7 @@ std::optional<core::messaging::SpikeMessage> SingleThreadedCPUBackend::calculate
 
 
 std::optional<core::messaging::SpikeMessage> SingleThreadedCPUBackend::calculate_population(
-    core::Population<knp::astrocyte_traits::AstrocyteSimple> &population)
+    core::Population<knp::neuron_traits::AstrocyteSimple> &population)
 {
     SPDLOG_TRACE("Calculate astrocyte population {}.", std::string(population.get_uid()));
     return knp::backends::cpu::calculate_astrocyte_population(
@@ -271,7 +289,7 @@ std::optional<core::messaging::SpikeMessage> SingleThreadedCPUBackend::calculate
 
 
 std::optional<core::messaging::SpikeMessage> SingleThreadedCPUBackend::calculate_population(
-    core::Population<knp::astrocyte_traits::AstrocyteNonlinear> &population)
+    core::Population<knp::neuron_traits::AstrocyteNonlinear> &population)
 {
     SPDLOG_TRACE("Calculate astrocyte population {}.", std::string(population.get_uid()));
     return knp::backends::cpu::calculate_astrocyte_population(

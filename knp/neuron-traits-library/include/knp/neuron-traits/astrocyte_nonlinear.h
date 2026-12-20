@@ -27,13 +27,16 @@
 #include "type_traits.h"
 
 
-namespace knp::astrocyte_traits
+namespace knp::neuron_traits
 {
 
 /**
  * @brief Astrocyte model with a sigmoid amplitude response and a calcium pulse formed by two sigmoids.
  */
 struct AstrocyteNonlinear;
+
+template <>
+inline constexpr bool is_astrocyte_v<AstrocyteNonlinear> = true;
 
 
 /**
@@ -63,9 +66,14 @@ struct default_values<AstrocyteNonlinear>
     constexpr static uint64_t window_check_step_ = 0;
 
     /**
-     * @brief Default value of `spike_count_max_`.
+     * @brief Default value of `impact_multiplier_`.
      */
-    constexpr static uint64_t spike_count_max_ = 20;
+    constexpr static float impact_multiplier_ = 5.F;
+
+    /**
+     * @brief Default value of `impact_sum_max_`.
+     */
+    constexpr static float impact_sum_max_ = 20.F;
 
     /**
      * @brief Default value of `pulse_time_scale_`.
@@ -78,14 +86,24 @@ struct default_values<AstrocyteNonlinear>
     constexpr static uint64_t window_step_ = 0;
 
     /**
-     * @brief Default value of `spike_counter_`.
+     * @brief Default value of `impact_sum_`.
      */
-    constexpr static uint64_t spike_counter_ = 0;
+    constexpr static float impact_sum_ = 0.F;
 
     /**
-     * @brief Default value of `total_spikes_`.
+     * @brief Default value of `last_impact_sum_`.
      */
-    constexpr static uint64_t total_spikes_ = 0;
+    constexpr static float last_impact_sum_ = 0.F;
+
+    /**
+     * @brief Default value of `accumulating_`.
+     */
+    constexpr static bool accumulating_ = true;
+
+    /**
+     * @brief Default value of `total_impact_`.
+     */
+    constexpr static float total_impact_ = 0.F;
 
     /**
      * @brief Default value of `activation_count_`.
@@ -93,9 +111,9 @@ struct default_values<AstrocyteNonlinear>
     constexpr static uint64_t activation_count_ = 0;
 
     /**
-     * @brief Default value of `monitored_spikes_this_step_`.
+     * @brief Default value of `impact_sum_this_step_`.
      */
-    constexpr static uint64_t monitored_spikes_this_step_ = 0;
+    constexpr static float impact_sum_this_step_ = 0.F;
 
     /**
      * @brief Default value of `pulse_active_`.
@@ -138,9 +156,9 @@ struct default_values<AstrocyteNonlinear>
     constexpr static float amplitude_slope_ = 0.5F;
 
     /**
-     * @brief Default value of `spike_midpoint_`.
+     * @brief Default value of `impact_midpoint_`.
      */
-    constexpr static float spike_midpoint_ = 8.F;
+    constexpr static float impact_midpoint_ = 8.F;
 
     /**
      * @brief Default value of `rise_slope_`.
@@ -182,11 +200,11 @@ struct default_values<AstrocyteNonlinear>
 /**
  * @brief Parameters of the nonlinear astrocyte model.
  *
- * @details Spikes are counted in a sliding window checked at regular intervals. A nonempty window starts one pulse;
- * incoming spikes are ignored until the pulse ends. Empty windows do not produce calcium pulses.
+ * @details Signed synaptic impacts are summed in a sliding window checked at regular intervals. A positive sum starts
+ * one pulse; incoming impacts are ignored until the pulse ends. Nonpositive input sums do not produce calcium pulses.
  */
 template <>
-struct astrocyte_parameters<AstrocyteNonlinear>
+struct neuron_parameters<AstrocyteNonlinear>
 {
     /**
      * @brief Current calcium level.
@@ -194,12 +212,12 @@ struct astrocyte_parameters<AstrocyteNonlinear>
     float calcium_ = default_values<AstrocyteNonlinear>::calcium_;
 
     /**
-     * @brief Number of steps between checks of a full spike window.
+     * @brief Number of steps between checks of a full input window.
      */
     uint64_t window_stride_ = default_values<AstrocyteNonlinear>::window_stride_;
 
     /**
-     * @brief Position of the next entry in the spike history.
+     * @brief Position of the next entry in the input history.
      */
     uint64_t window_position_ = default_values<AstrocyteNonlinear>::window_position_;
 
@@ -209,9 +227,14 @@ struct astrocyte_parameters<AstrocyteNonlinear>
     uint64_t window_check_step_ = default_values<AstrocyteNonlinear>::window_check_step_;
 
     /**
-     * @brief Upper limit of the spike count used to calculate pulse amplitude.
+     * @brief Positive input multiplier applied before the amplitude input cap.
      */
-    uint64_t spike_count_max_ = default_values<AstrocyteNonlinear>::spike_count_max_;
+    float impact_multiplier_ = default_values<AstrocyteNonlinear>::impact_multiplier_;
+
+    /**
+     * @brief Upper limit of the amplified input sum used to calculate pulse amplitude.
+     */
+    float impact_sum_max_ = default_values<AstrocyteNonlinear>::impact_sum_max_;
 
     /**
      * @brief Number of network ticks per time unit of the calcium formula.
@@ -219,9 +242,9 @@ struct astrocyte_parameters<AstrocyteNonlinear>
     float pulse_time_scale_ = default_values<AstrocyteNonlinear>::pulse_time_scale_;
 
     /**
-     * @brief Circular history of monitored spike counts, one entry per window step.
+     * @brief Circular history of signed input sums, one entry per window step.
      */
-    std::vector<uint64_t> spike_history_;
+    std::vector<float> impact_history_;
 
     /**
      * @brief Number of filled steps in the current sliding window.
@@ -229,14 +252,24 @@ struct astrocyte_parameters<AstrocyteNonlinear>
     uint64_t window_step_ = default_values<AstrocyteNonlinear>::window_step_;
 
     /**
-     * @brief Number of spikes accumulated in the current window.
+     * @brief Signed sum of synaptic impacts in the current window.
      */
-    uint64_t spike_counter_ = default_values<AstrocyteNonlinear>::spike_counter_;
+    float impact_sum_ = default_values<AstrocyteNonlinear>::impact_sum_;
 
     /**
-     * @brief Total number of spikes accepted during accumulation windows.
+     * @brief Window input sum recorded before an activation reset; zero while inputs are ignored.
      */
-    uint64_t total_spikes_ = default_values<AstrocyteNonlinear>::total_spikes_;
+    float last_impact_sum_ = default_values<AstrocyteNonlinear>::last_impact_sum_;
+
+    /**
+     * @brief True if inputs were accepted for accumulation on the current step.
+     */
+    bool accumulating_ = default_values<AstrocyteNonlinear>::accumulating_;
+
+    /**
+     * @brief Signed total of synaptic impacts accepted during accumulation windows.
+     */
+    float total_impact_ = default_values<AstrocyteNonlinear>::total_impact_;
 
     /**
      * @brief Number of calcium pulses started.
@@ -244,9 +277,9 @@ struct astrocyte_parameters<AstrocyteNonlinear>
     uint64_t activation_count_ = default_values<AstrocyteNonlinear>::activation_count_;
 
     /**
-     * @brief Number of accepted incoming spikes during this step.
+     * @brief Signed sum of synaptic impacts accepted during this step.
      */
-    uint64_t monitored_spikes_this_step_ = default_values<AstrocyteNonlinear>::monitored_spikes_this_step_;
+    float impact_sum_this_step_ = default_values<AstrocyteNonlinear>::impact_sum_this_step_;
 
     /**
      * @brief True while a calcium pulse is being evaluated.
@@ -264,7 +297,7 @@ struct astrocyte_parameters<AstrocyteNonlinear>
     float amplitude_ = default_values<AstrocyteNonlinear>::amplitude_;
 
     /**
-     * @brief Number of steps in a spike accumulation window.
+     * @brief Number of steps in an input accumulation window.
      */
     uint64_t window_steps_ = default_values<AstrocyteNonlinear>::window_steps_;
 
@@ -284,14 +317,14 @@ struct astrocyte_parameters<AstrocyteNonlinear>
     float amplitude_max_ = default_values<AstrocyteNonlinear>::amplitude_max_;
 
     /**
-     * @brief Slope of the amplitude response to spike count.
+     * @brief Slope of the amplitude response to the input sum.
      */
     float amplitude_slope_ = default_values<AstrocyteNonlinear>::amplitude_slope_;
 
     /**
-     * @brief Spike count at half of the maximum amplitude.
+     * @brief Amplified input sum at half of the maximum amplitude.
      */
-    float spike_midpoint_ = default_values<AstrocyteNonlinear>::spike_midpoint_;
+    float impact_midpoint_ = default_values<AstrocyteNonlinear>::impact_midpoint_;
 
     /**
      * @brief Slope of the rising sigmoid.
@@ -329,4 +362,4 @@ struct astrocyte_parameters<AstrocyteNonlinear>
     float min_weight_ = default_values<AstrocyteNonlinear>::min_weight_;
 };
 
-}  // namespace knp::astrocyte_traits
+}  // namespace knp::neuron_traits
