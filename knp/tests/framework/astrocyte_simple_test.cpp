@@ -20,6 +20,7 @@
  */
 
 #include <knp/backends/cpu-single-threaded/backend.h>
+#include <knp/core/astrocyte_tags.h>
 #include <knp/neuron-traits/all_traits.h>
 
 #include <tests_common.h>
@@ -159,7 +160,7 @@ TEST(AstrocyteDynamics, ModulationIsSelectiveAndDoesNotCompound)
     };
     DeltaProjection controlled{neuron_uid, neuron_uid, generator, original_weights.size()};
     DeltaProjection untouched{neuron_uid, neuron_uid, generator, original_weights.size()};
-    population.get_tags()[knp::neuron_traits::astrocyte_modulated_projections_tag] =
+    population.get_tags()[knp::core::tags::astrocyte_modulated_projections_tag] =
         std::vector<knp::core::UID>{controlled.get_uid()};
     TestingBackendST backend;
     backend.load_populations({population});
@@ -194,6 +195,41 @@ TEST(AstrocyteDynamics, ModulationIsSelectiveAndDoesNotCompound)
         EXPECT_FLOAT_EQ(weight(0, index), original_weights[index]);
         EXPECT_FLOAT_EQ(weight(1, index), original_weights[index]);
     }
+}
+
+
+TEST(AstrocyteDynamics, SharedProjectionDoesNotCompoundModulation)
+{
+    AstrocyteParameters parameters;
+    parameters.calcium_ = 1.F;
+    parameters.calcium_step_ = 0.1F;
+    parameters.active_weight_multiplier_ = 2.F;
+    AstrocytePopulation first{[parameters](size_t) { return parameters; }, 1};
+    AstrocytePopulation second{[parameters](size_t) { return parameters; }, 1};
+    const knp::core::UID neuron_uid;
+    DeltaProjection projection{
+        neuron_uid, neuron_uid,
+        [](size_t) -> std::optional<DeltaProjection::Synapse> {
+            return DeltaProjection::Synapse{{0.2F, 1, knp::synapse_traits::OutputType::EXCITATORY}, 0, 0};
+        },
+        1};
+    const auto &tag = knp::core::tags::astrocyte_modulated_projections_tag;
+    first.get_tags()[tag] = std::vector<knp::core::UID>{projection.get_uid()};
+    second.get_tags()[tag] = std::vector<knp::core::UID>{projection.get_uid()};
+    TestingBackendST backend;
+    backend.load_populations({first, second});
+    backend.load_projections({projection});
+    backend._init();
+    backend._step();
+    const auto &controlled = std::get<DeltaProjection>(backend.begin_projections()->arg_);
+    EXPECT_FLOAT_EQ(std::get<knp::core::synapse_data>(controlled[0]).weight_, 0.4F);
+    const auto &weights =
+        controlled.get_tags().get_tag<std::vector<float>>(knp::core::tags::astrocyte_projection_weights_tag);
+    ASSERT_EQ(weights.size(), 1);
+    EXPECT_FLOAT_EQ(weights[0], 0.2F);
+    backend._step();
+    EXPECT_FLOAT_EQ(std::get<knp::core::synapse_data>(controlled[0]).weight_, 0.4F);
+    EXPECT_FLOAT_EQ(weights[0], 0.2F);
 }
 
 
@@ -232,6 +268,9 @@ TEST(AstrocyteDynamics, SynapticImpactTypes)
     const auto negative = run_astrocyte(parameters, 1, {-1.5F});
     EXPECT_FLOAT_EQ(negative.back().total_impact_, -1.5F);
     EXPECT_EQ(negative.back().activation_count_, 0);
+    const auto unknown = run_astrocyte(parameters, 1, {1.5F}, static_cast<OutputType>(-1));
+    EXPECT_FLOAT_EQ(unknown.back().total_impact_, 0.F);
+    EXPECT_EQ(unknown.back().activation_count_, 0);
 }
 
 

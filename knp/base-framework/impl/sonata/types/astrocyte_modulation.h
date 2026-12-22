@@ -1,6 +1,6 @@
 /**
  * @file astrocyte_modulation.h
- * @brief SONATA serialization of astrocyte-controlled projections and original synapse weights.
+ * @brief SONATA serialization of astrocyte-controlled projection UIDs.
  * @author Yuliya Tsybina
  * @date 2026
  * @license Apache 2.0
@@ -21,9 +21,9 @@
 
 #pragma once
 
+#include <knp/core/astrocyte_tags.h>
 #include <knp/core/tag.h>
 #include <knp/core/uid.h>
-#include <knp/neuron-traits/astrocyte_common.h>
 
 #include <string>
 #include <utility>
@@ -37,35 +37,24 @@ namespace knp::framework::sonata
 {
 
 /**
- * @brief Save controlled projection UIDs and original weights from an astrocyte population.
+ * @brief Save controlled projection UIDs from an astrocyte population.
  * @param tags population tags.
  * @param group population HDF5 group.
  */
 inline void save_astrocyte_modulation(const core::TagMap &tags, HighFive::Group &group)
 {
-    if (!tags.exists(neuron_traits::astrocyte_modulated_projections_tag)) return;
+    if (!tags.exists(core::tags::astrocyte_modulated_projections_tag)) return;
     auto modulation = group.createGroup("astrocyte_modulation");
-    const auto &uids = tags.get_tag<std::vector<core::UID>>(neuron_traits::astrocyte_modulated_projections_tag);
+    const auto &uids = tags.get_tag<std::vector<core::UID>>(core::tags::astrocyte_modulated_projections_tag);
     std::vector<std::string> names;
     names.reserve(uids.size());
     for (const auto &uid : uids) names.push_back(std::string(uid));
     if (!names.empty()) modulation.createDataSet("projection_uids", names);
-    if (tags.exists(neuron_traits::astrocyte_original_weights_tag))
-    {
-        auto weights_group = modulation.createGroup("original_weights");
-        const auto &weights =
-            tags.get_tag<neuron_traits::AstrocyteProjectionWeights>(neuron_traits::astrocyte_original_weights_tag);
-        for (const auto &name : names)
-        {
-            const auto found = weights.find(name);
-            if (found != weights.end()) weights_group.createDataSet(name, found->second);
-        }
-    }
 }
 
 
 /**
- * @brief Restore astrocyte-controlled projections and original weights if present.
+ * @brief Restore controlled projection UIDs if present.
  * @param group population HDF5 group.
  * @param tags population tags to restore.
  */
@@ -79,15 +68,7 @@ inline void load_astrocyte_modulation(const HighFive::Group &group, core::TagMap
         for (const auto &name : modulation.getDataSet("projection_uids").read<std::vector<std::string>>())
             uids.emplace_back(boost::lexical_cast<boost::uuids::uuid>(name));
     }
-    tags[neuron_traits::astrocyte_modulated_projections_tag] = std::move(uids);
-    if (modulation.exist("original_weights"))
-    {
-        const auto weights_group = modulation.getGroup("original_weights");
-        neuron_traits::AstrocyteProjectionWeights weights;
-        for (const auto &name : weights_group.listObjectNames())
-            weights[name] = weights_group.getDataSet(name).read<std::vector<float>>();
-        tags[neuron_traits::astrocyte_original_weights_tag] = std::move(weights);
-    }
+    tags[core::tags::astrocyte_modulated_projections_tag] = std::move(uids);
 }
 
 }  // namespace knp::framework::sonata

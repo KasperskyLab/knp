@@ -26,6 +26,8 @@
 
 #include <stdexcept>
 
+#include "../astrocyte_impact.h"
+
 
 namespace knp::backends::cpu::populations::impl::astrocyte_simple
 {
@@ -49,18 +51,7 @@ inline void impact_neuron_impl(
     const knp::core::messaging::SynapticImpact &impact, bool /* is_forcing */)
 {
     if (astrocyte.calcium_ != 0.F) return;
-    switch (impact.synapse_type_)
-    {
-        case knp::synapse_traits::OutputType::EXCITATORY:
-            astrocyte.impact_sum_this_step_ += impact.impact_value_;
-            break;
-        case knp::synapse_traits::OutputType::INHIBITORY_CURRENT:
-        case knp::synapse_traits::OutputType::INHIBITORY_CONDUCTANCE:
-            astrocyte.impact_sum_this_step_ -= impact.impact_value_;
-            break;
-        default:
-            break;
-    }
+    astrocyte.impact_sum_this_step_ += get_astrocyte_impact_value(impact);
 }
 
 

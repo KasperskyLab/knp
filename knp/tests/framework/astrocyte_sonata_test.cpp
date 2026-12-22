@@ -20,6 +20,7 @@
  */
 
 #include <knp/backends/cpu-single-threaded/backend.h>
+#include <knp/core/astrocyte_tags.h>
 #include <knp/framework/sonata/network_io.h>
 #include <knp/neuron-traits/all_traits.h>
 
@@ -81,8 +82,8 @@ void check_active_modulation_roundtrip(const std::filesystem::path &path)
                 {0.1F * static_cast<float>(index + 1), 1, knp::synapse_traits::OutputType::EXCITATORY}, 0, 0};
         },
         3};
-    const auto &tag = knp::neuron_traits::astrocyte_modulated_projections_tag;
-    const auto &weights_tag = knp::neuron_traits::astrocyte_original_weights_tag;
+    const auto &tag = knp::core::tags::astrocyte_modulated_projections_tag;
+    const auto &weights_tag = knp::core::tags::astrocyte_projection_weights_tag;
     population.get_tags()[tag] = std::vector<knp::core::UID>{projection.get_uid()};
     TestingBackendST original;
     original.load_populations({population});
@@ -101,10 +102,9 @@ void check_active_modulation_roundtrip(const std::filesystem::path &path)
     EXPECT_EQ(
         restored_population.get_tags().template get_tag<std::vector<knp::core::UID>>(tag),
         std::vector<knp::core::UID>{projection.get_uid()});
-    ASSERT_TRUE(restored_population.get_tags().exists(weights_tag));
-    const auto &weights = restored_population.get_tags()
-                              .template get_tag<knp::neuron_traits::AstrocyteProjectionWeights>(weights_tag)
-                              .at(std::string(projection.get_uid()));
+    const auto &restored_projection = restored.get_projection<knp::synapse_traits::DeltaSynapse>(projection.get_uid());
+    ASSERT_TRUE(restored_projection.get_tags().exists(weights_tag));
+    const auto &weights = restored_projection.get_tags().template get_tag<std::vector<float>>(weights_tag);
     ASSERT_EQ(weights.size(), projection.size());
     for (size_t index = 0; index < weights.size(); ++index)
         EXPECT_FLOAT_EQ(weights[index], std::get<knp::core::synapse_data>(projection[index]).weight_);
@@ -200,7 +200,7 @@ TEST_F(AstrocyteSonata, RoundTripParametersAndLegacyTypeId)
         },
         2};
     const auto projection_uid = projection.get_uid();
-    astrocytes.get_tags()[knp::neuron_traits::astrocyte_modulated_projections_tag] =
+    astrocytes.get_tags()[knp::core::tags::astrocyte_modulated_projections_tag] =
         std::vector<knp::core::UID>{projection_uid};
     knp::framework::Network network;
     network.add_population(std::move(neurons));
@@ -228,12 +228,12 @@ TEST_F(AstrocyteSonata, RoundTripParametersAndLegacyTypeId)
     EXPECT_EQ(std::get<knp::core::target_neuron_id>(restored_projection[1]), 1);
     const auto &population = restored.get_population<Astrocyte>(uid);
     ASSERT_EQ(population.size(), 2);
-    ASSERT_TRUE(population.get_tags().exists(knp::neuron_traits::astrocyte_modulated_projections_tag));
+    ASSERT_TRUE(population.get_tags().exists(knp::core::tags::astrocyte_modulated_projections_tag));
     EXPECT_EQ(
         population.get_tags().get_tag<std::vector<knp::core::UID>>(
-            knp::neuron_traits::astrocyte_modulated_projections_tag),
+            knp::core::tags::astrocyte_modulated_projections_tag),
         std::vector<knp::core::UID>{projection_uid});
-    EXPECT_FALSE(population.get_tags().exists(knp::neuron_traits::astrocyte_original_weights_tag));
+    EXPECT_FALSE(restored_projection.get_tags().exists(knp::core::tags::astrocyte_projection_weights_tag));
     for (const auto &actual : population)
     {
         EXPECT_FLOAT_EQ(actual.calcium_, parameters.calcium_);

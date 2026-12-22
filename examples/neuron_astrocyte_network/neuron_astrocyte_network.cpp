@@ -47,7 +47,7 @@ void run_simulation(
     const std::string &filename, const size_t total_steps = 2000, const size_t stim_end = 50,
     const size_t stim2_start = 500, const size_t stim2_end = 520, const size_t stim_interval = 10)
 {
-    std::cout << "\n 3 POPULATIONS + 3 ASTROCYTES \n";
+    std::cout << "\n 3 POPULATIONS + 3 ASTROCYTES " << std::endl;
 
     auto network_description = make_network();
     const auto pre_uid = network_description.pre_uid_;
@@ -97,11 +97,11 @@ void run_simulation(
     auto &output = model_executor.get_loader().get_output_channel(output_uid);
 
     // Astrocyte 1 modulates pre_to_post1_a; post1_loop_b provides unmodulated weights for comparison.
-    std::cout << "\nLegend for the individual synapse columns in the CSV:\n";
-    std::cout << "  PreToPost1A_S0..S5 (modulated by astrocyte 1, x" << astro_weight_multipliers[0] << "): "
-              << "pre0->A0, pre1->A0, pre2->A0, pre0->A1, pre1->A1, pre2->A1\n";
-    std::cout << "  Post1LoopB_S0..S3 (NOT modulated, weight fixed permanently): "
-              << "post1(2)->post1(2), post1(3)->post1(2), post1(2)->post1(3), post1(3)->post1(3)\n";
+    std::cout << "\nLegend for the individual synapse columns in the CSV:" << std::endl
+              << "  PreToPost1A_S0..S5 (modulated by astrocyte 1, x" << astro_weight_multipliers[0] << "): "
+              << "pre0->A0, pre1->A0, pre2->A0, pre0->A1, pre1->A1, pre2->A1" << std::endl
+              << "  Post1LoopB_S0..S3 (NOT modulated, weight fixed permanently): "
+              << "post1(2)->post1(2), post1(3)->post1(2), post1(2)->post1(3), post1(3)->post1(3)" << std::endl;
 
     std::ofstream data_file(filename);
     if (!data_file)
@@ -109,10 +109,7 @@ void run_simulation(
         throw std::runtime_error("Could not open output CSV file: " + filename);
     }
     model_executor.add_observer<SpikeMessage>(
-        [backend, astro1_uid, astro2_uid, astro3_uid, pre_to_post1_a_uid, post1_loop_b_uid, &step_counter, &results,
-         pre_uid, post1_uid, post2_uid, &output, &pre_spike_total, &pre_per_neuron_totals, &post1_group_a_total,
-         &post1_group_b_total, &post1_per_neuron_totals, &post2_spike_total,
-         &post2_per_neuron_totals](const std::vector<SpikeMessage> &)
+        [&](const std::vector<SpikeMessage> &)
         {
             const size_t step = step_counter++;
             SimulationStep result{
@@ -163,14 +160,14 @@ void run_simulation(
             {
                 std::cout << "Step " << step << ": A1(Ca=" << astro1.calcium_ << ",x" << astro1.multiplier_
                           << ") A2(Ca=" << astro2.calcium_ << ",x" << astro2.multiplier_
-                          << ") A3(Ca=" << astro3.calcium_ << ",x" << astro3.multiplier_ << ")\n";
+                          << ") A3(Ca=" << astro3.calcium_ << ",x" << astro3.multiplier_ << ")" << std::endl;
                 std::cout << "         PreToPost1A weights: [";
                 for (size_t i = 0; i < pre_to_post1_a_weights.size(); ++i)
                     std::cout << (i ? ", " : "") << pre_to_post1_a_weights[i];
                 std::cout << "]  Post1LoopB weights: [";
                 for (size_t i = 0; i < post1_loop_b_weights.size(); ++i)
                     std::cout << (i ? ", " : "") << post1_loop_b_weights[i];
-                std::cout << "]\n";
+                std::cout << "]" << std::endl;
             }
             results.push_back(std::move(result));
         },
@@ -181,18 +178,18 @@ void run_simulation(
 
     std::cout << "  Pre total spikes (all " << pre_size << " neurons): " << pre_spike_total << std::endl;
     for (size_t i = 0; i < pre_size; ++i)
-        std::cout << "    pre neuron " << i << ": " << pre_per_neuron_totals[i] << " spikes\n";
+        std::cout << "    pre neuron " << i << ": " << pre_per_neuron_totals[i] << " spikes" << std::endl;
 
-    std::cout << "  Post1 group A total spikes (neurons 0,1): " << post1_group_a_total << "\n";
-    std::cout << "  Post1 group B total spikes (neurons 2,3): " << post1_group_b_total << "\n";
+    std::cout << "  Post1 group A total spikes (neurons 0,1): " << post1_group_a_total << std::endl;
+    std::cout << "  Post1 group B total spikes (neurons 2,3): " << post1_group_b_total << std::endl;
     for (size_t i = 0; i < post1_size; ++i)
-        std::cout << "    post1 neuron " << i << ": " << post1_per_neuron_totals[i] << " spikes\n";
+        std::cout << "    post1 neuron " << i << ": " << post1_per_neuron_totals[i] << " spikes" << std::endl;
 
-    std::cout << "  Post2 total spikes (all " << post2_size << " neurons): " << post2_spike_total << "\n";
+    std::cout << "  Post2 total spikes (all " << post2_size << " neurons): " << post2_spike_total << std::endl;
     for (size_t i = 0; i < post2_size; ++i)
-        std::cout << "    post2 neuron " << i << ": " << post2_per_neuron_totals[i] << " spikes\n";
+        std::cout << "    post2 neuron " << i << ": " << post2_per_neuron_totals[i] << " spikes" << std::endl;
 
-    std::cout << "  Data saved to: " << filename << "\n";
+    std::cout << "  Data saved to: " << filename << std::endl;
 }
 
 
@@ -213,12 +210,13 @@ int main(int argc, char **argv)
             return EXIT_SUCCESS;
         }
 
-        std::cout << "==========================\n";
-        std::cout << "   3 POPULATIONS + 3 INDEPENDENT ASTROCYTES\n";
-        std::cout << "   - Astro1 (Simple): monitors and modulates pre->post1[0,1] and its recurrent loop\n";
-        std::cout << "   - Astro2 (Simple): monitors and modulates pre->post1[2,3] (input)\n";
-        std::cout << "   - Astro3 (Nonlinear): monitors and modulates pre->post2 and post2's recurrent loop\n";
-        std::cout << "==========================\n\n";
+        std::cout << "==========================" << std::endl;
+        std::cout << "   3 POPULATIONS + 3 INDEPENDENT ASTROCYTES" << std::endl;
+        std::cout << "   - Astro1 (Simple): monitors and modulates pre->post1[0,1] and its recurrent loop" << std::endl;
+        std::cout << "   - Astro2 (Simple): monitors and modulates pre->post1[2,3] (input)" << std::endl;
+        std::cout << "   - Astro3 (Nonlinear): monitors and modulates pre->post2 and post2's recurrent loop"
+                  << std::endl;
+        std::cout << "==========================\n" << std::endl;
 
         run_simulation(options_map["output"].as<std::string>());
 

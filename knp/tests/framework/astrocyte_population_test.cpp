@@ -20,6 +20,7 @@
  */
 
 #include <knp/backends/cpu-single-threaded/backend.h>
+#include <knp/core/astrocyte_tags.h>
 #include <knp/framework/normalization/neuron_accessors.h>
 #include <knp/framework/normalization/neuron_normalizer.h>
 #include <knp/neuron-traits/all_traits.h>
@@ -120,7 +121,7 @@ void check_controlled_synaptic_impacts()
             return Projection::Synapse{{0.25F, 4, OutputType::EXCITATORY}, 0, 1};
         },
         1};
-    astrocytes.get_tags()[knp::neuron_traits::astrocyte_modulated_projections_tag] =
+    astrocytes.get_tags()[knp::core::tags::astrocyte_modulated_projections_tag] =
         std::vector<knp::core::UID>{controlled.get_uid()};
     TestingBackendST backend;
     backend.load_populations({neurons, astrocytes});

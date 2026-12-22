@@ -25,6 +25,7 @@
 #include <knp/backends/cpu-library/populations_old.h>
 #include <knp/backends/cpu-library/projections_old.h>
 #include <knp/backends/cpu-single-threaded/backend.h>
+#include <knp/core/astrocyte_tags.h>
 #include <knp/devices/cpu.h>
 #include <knp/meta/assert_helpers.h>
 #include <knp/meta/stringify.h>
@@ -218,7 +219,7 @@ void SingleThreadedCPUBackend::_init()
                 using Model = typename std::decay_t<decltype(pop)>::PopulationNeuronType;
                 if constexpr (knp::neuron_traits::is_astrocyte_v<Model>)
                 {
-                    const auto &tag = knp::neuron_traits::astrocyte_modulated_projections_tag;
+                    const auto &tag = knp::core::tags::astrocyte_modulated_projections_tag;
                     if (pop.get_tags().exists(tag))
                     {
                         get_message_endpoint().subscribe<knp::core::messaging::SynapticImpactMessage>(

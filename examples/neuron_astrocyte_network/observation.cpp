@@ -118,7 +118,7 @@ void write_simulation_results(std::ostream &stream, const std::vector<Simulation
            << "Post1LoopB_S0,Post1LoopB_S1,Post1LoopB_S2,Post1LoopB_S3,"
            << "Astro1_ImpactSum,Astro1_Accumulating,Astro1_ImpactThreshold,"
            << "Astro2_ImpactSum,Astro2_Accumulating,Astro2_ImpactThreshold,"
-           << "Astro3_ImpactSum,Astro3_Accumulating,Astro3_ImpactSumMax,Astro3_ImpactMultiplier\n";
+           << "Astro3_ImpactSum,Astro3_Accumulating,Astro3_ImpactSumMax,Astro3_ImpactMultiplier" << std::endl;
     for (const auto &result : results)
     {
         stream << result.step_ << ',' << result.pre_spike_count_ << ',' << result.post1_group_a_spike_count_ << ','
@@ -134,6 +134,6 @@ void write_simulation_results(std::ostream &stream, const std::vector<Simulation
                << result.astro1_.impact_threshold_ << ',' << result.astro2_.impact_sum_ << ','
                << result.astro2_.accumulating_ << ',' << result.astro2_.impact_threshold_ << ','
                << result.astro3_.impact_sum_ << ',' << result.astro3_.accumulating_ << ','
-               << result.astro3_.impact_sum_max_ << ',' << result.astro3_.impact_multiplier_ << '\n';
+               << result.astro3_.impact_sum_max_ << ',' << result.astro3_.impact_multiplier_ << std::endl;
     }
 }

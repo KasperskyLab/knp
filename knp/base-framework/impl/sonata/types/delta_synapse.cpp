@@ -19,6 +19,7 @@
  * limitations under the License.
  */
 
+#include <knp/core/astrocyte_tags.h>
 #include <knp/core/projection.h>
 #include <knp/synapse-traits/delta.h>
 
@@ -103,6 +104,10 @@ core::Projection<knp::synapse_traits::DeltaSynapse> load_projection(
         }
     }
 
+    if (projection_group.exist(core::tags::astrocyte_projection_weights_tag))
+        proj.get_tags()[core::tags::astrocyte_projection_weights_tag] =
+            projection_group.getDataSet(core::tags::astrocyte_projection_weights_tag).read<std::vector<float>>();
+
     return proj;
 }
 
@@ -158,6 +163,10 @@ void add_projection_to_h5<core::Projection<synapse_traits::DeltaSynapse>>(
     syn_group.createDataSet("delay", delays);
     syn_group.createDataSet("output_type_", out_types);
     proj_group.createAttribute("is_locked", projection.is_locked());
+    if (projection.get_tags().exists(core::tags::astrocyte_projection_weights_tag))
+        proj_group.createDataSet(
+            core::tags::astrocyte_projection_weights_tag,
+            projection.get_tags().get_tag<std::vector<float>>(core::tags::astrocyte_projection_weights_tag));
 }
 
 }  // namespace knp::framework::sonata

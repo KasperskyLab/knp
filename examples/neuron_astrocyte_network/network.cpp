@@ -21,6 +21,7 @@
 
 #include "network.h"
 
+#include <knp/core/astrocyte_tags.h>
 #include <knp/framework/projection/synapse_generators.h>
 #include <knp/framework/tags/name.h>
 #include <knp/neuron-traits/astrocyte_nonlinear.h>
@@ -216,11 +217,11 @@ NetworkDescription make_network()
         {
             population[0].active_weight_multiplier_ = config.weight_multiplier_;
             knp::framework::tags::set_name(population, config.name_);
-            population.get_tags()[knp::neuron_traits::astrocyte_modulated_projections_tag] =
+            population.get_tags()[knp::core::tags::astrocyte_modulated_projections_tag] =
                 config.modulated_projection_uids_;
             network.add_population(std::move(population));
         };
-        if (config.model_ == AstrocyteModel::simple)
+        if (AstrocyteModel::simple == config.model_)
         {
             add_astrocyte(knp::core::Population<SimpleAstrocyte>{
                 astrocyte_uid,
@@ -235,6 +236,17 @@ NetworkDescription make_network()
         astrocyte_uids.push_back(astrocyte_uid);
     }
 
-    return {std::move(network), pre_uid,         post1_uid, post2_uid, input_uid, std::move(astrocyte_uids),
-            pre_to_post1_a_uid, post1_loop_b_uid};
+    return {
+        std::move(network),
+
+        pre_uid,
+        post1_uid,
+        post2_uid,
+        input_uid,
+
+        std::move(astrocyte_uids),
+
+        pre_to_post1_a_uid,
+        post1_loop_b_uid,
+    };
 }

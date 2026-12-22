@@ -20,6 +20,7 @@
  */
 
 #include <knp/backends/cpu-single-threaded/backend.h>
+#include <knp/core/astrocyte_tags.h>
 #include <knp/framework/sonata/network_io.h>
 #include <knp/neuron-traits/all_traits.h>
 
@@ -239,7 +240,7 @@ TEST(AstrocyteNonlinear, ModulationThresholdAndPulseEnd)
         return DeltaProjection::Synapse{{0.2F, 1, knp::synapse_traits::OutputType::EXCITATORY}, 0, 0};
     };
     DeltaProjection controlled{neuron_uid, neuron_uid, generator, 1};
-    population.get_tags()[knp::neuron_traits::astrocyte_modulated_projections_tag] =
+    population.get_tags()[knp::core::tags::astrocyte_modulated_projections_tag] =
         std::vector<knp::core::UID>{controlled.get_uid()};
     DeltaProjection untouched{neuron_uid, neuron_uid, generator, 1};
     TestingBackendST backend;
@@ -319,7 +320,7 @@ TEST(AstrocyteNonlinear, SonataMixedModelsAndContinuation)
         },
         1};
     const auto controlled_uid = projection.get_uid();
-    nonlinear.get_tags()[knp::neuron_traits::astrocyte_modulated_projections_tag] =
+    nonlinear.get_tags()[knp::core::tags::astrocyte_modulated_projections_tag] =
         std::vector<knp::core::UID>{controlled_uid};
     knp::framework::Network network;
     network.add_population(std::move(simple));
@@ -340,10 +341,10 @@ TEST(AstrocyteNonlinear, SonataMixedModelsAndContinuation)
     ASSERT_EQ(restored.populations_count(), 2);
     ASSERT_EQ(restored.projections_count(), 1);
     const auto &restored_nonlinear = restored.get_population<Model>(nonlinear_uid);
-    ASSERT_TRUE(restored_nonlinear.get_tags().exists(knp::neuron_traits::astrocyte_modulated_projections_tag));
+    ASSERT_TRUE(restored_nonlinear.get_tags().exists(knp::core::tags::astrocyte_modulated_projections_tag));
     EXPECT_EQ(
         restored_nonlinear.get_tags().get_tag<std::vector<knp::core::UID>>(
-            knp::neuron_traits::astrocyte_modulated_projections_tag),
+            knp::core::tags::astrocyte_modulated_projections_tag),
         std::vector<knp::core::UID>{controlled_uid});
     auto actual = restored_nonlinear[0];
     EXPECT_FLOAT_EQ(actual.calcium_, parameters.calcium_);
@@ -431,6 +432,9 @@ TEST(AstrocyteNonlinear, SynapticImpactTypes)
     const auto negative = run_astrocyte(parameters, 1, {-1.5F});
     EXPECT_FLOAT_EQ(negative.back().total_impact_, -1.5F);
     EXPECT_EQ(negative.back().activation_count_, 0);
+    const auto unknown = run_astrocyte(parameters, 1, {1.5F}, static_cast<OutputType>(-1));
+    EXPECT_FLOAT_EQ(unknown.back().total_impact_, 0.F);
+    EXPECT_EQ(unknown.back().activation_count_, 0);
 }
 
 

@@ -21,6 +21,7 @@
 
 #pragma once
 
+#include <knp/core/astrocyte_tags.h>
 #include <knp/core/message_endpoint.h>
 #include <knp/core/messaging/messaging.h>
 #include <knp/core/population.h>
@@ -31,8 +32,8 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
-#include <string>
 #include <type_traits>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -45,12 +46,6 @@
  */
 namespace knp::backends::cpu
 {
-
-/**
- * @brief Population tag containing UIDs of observed and controlled delta-synapse projections.
- */
-inline constexpr auto &astrocyte_modulated_projections_tag = neuron_traits::astrocyte_modulated_projections_tag;
-
 
 /**
  * @brief Calculate an astrocyte population and modulate its controlled projections.
@@ -74,7 +69,7 @@ std::optional<core::messaging::SpikeMessage> calculate_astrocyte_population(
         endpoint.unload_messages<knp::core::messaging::SynapticImpactMessage>(pop.get_uid());
     knp::core::messaging::SpikeMessage message_out{{pop.get_uid(), step_n}, {}};
 
-    const auto &tag = neuron_traits::astrocyte_modulated_projections_tag;
+    const auto &tag = core::tags::astrocyte_modulated_projections_tag;
     const auto *controlled_uids =
         pop.get_tags().exists(tag) ? &pop.get_tags().template get_tag<std::vector<knp::core::UID>>(tag) : nullptr;
     populations::calculate_pre_impact_population_state(pop, 0, pop.size());
@@ -99,15 +94,10 @@ std::optional<core::messaging::SpikeMessage> calculate_astrocyte_population(
     }
     populations::calculate_post_impact_population_state(pop, message_out, 0, pop.size());
 
-    if (pop.get_tags().exists(astrocyte_modulated_projections_tag))
+    if (pop.get_tags().exists(core::tags::astrocyte_modulated_projections_tag))
     {
-        const auto &target_uids =
-            pop.get_tags().template get_tag<std::vector<knp::core::UID>>(astrocyte_modulated_projections_tag);
-
-        if (!pop.get_tags().exists(neuron_traits::astrocyte_original_weights_tag))
-            pop.get_tags()[neuron_traits::astrocyte_original_weights_tag] = neuron_traits::AstrocyteProjectionWeights{};
-        auto &original_weights = pop.get_tags().template get_tag<neuron_traits::AstrocyteProjectionWeights>(
-            neuron_traits::astrocyte_original_weights_tag);
+        const auto &target_uids = pop.get_tags().template get_tag<std::vector<knp::core::UID>>(
+            core::tags::astrocyte_modulated_projections_tag);
 
         for (size_t i = 0; i < pop.size(); ++i)
         {
@@ -121,7 +111,7 @@ std::optional<core::messaging::SpikeMessage> calculate_astrocyte_population(
                 for (auto &projection_wrap : container)
                 {
                     std::visit(
-                        [&target_uid, &original_weights, active, multiplier, min_weight](auto &projection)
+                        [&target_uid, active, multiplier, min_weight](auto &projection)
                         {
                             using ProjectionType = std::decay_t<decltype(projection)>;
                             if constexpr (std::is_same_v<
@@ -129,27 +119,23 @@ std::optional<core::messaging::SpikeMessage> calculate_astrocyte_population(
                             {
                                 if (projection.get_uid() == target_uid)
                                 {
-                                    auto &cached = original_weights[std::string(target_uid)];
-                                    const auto &weights_tag = neuron_traits::astrocyte_projection_weights_tag;
-                                    if (cached.empty() && projection.get_tags().exists(weights_tag))
-                                        cached =
-                                            projection.get_tags().template get_tag<std::vector<float>>(weights_tag);
-                                    if (cached.empty())
-                                    {
-                                        cached.reserve(projection.size());
-                                        for (auto &synapse : projection)
-                                        {
-                                            cached.push_back(std::get<core::synapse_data>(synapse).weight_);
-                                        }
-                                    }
-
+                                    const auto &weights_tag = core::tags::astrocyte_projection_weights_tag;
                                     if (!projection.get_tags().exists(weights_tag))
-                                        projection.get_tags()[weights_tag] = cached;
+                                    {
+                                        std::vector<float> weights;
+                                        weights.reserve(projection.size());
+                                        for (const auto &synapse : projection)
+                                            weights.push_back(std::get<core::synapse_data>(synapse).weight_);
+                                        projection.get_tags()[weights_tag] = std::move(weights);
+                                    }
+                                    const auto &original_weights =
+                                        projection.get_tags().template get_tag<std::vector<float>>(weights_tag);
                                     size_t synapse_index = 0;
                                     for (auto &synapse : projection)
                                     {
-                                        const float original_weight =
-                                            synapse_index < cached.size() ? cached[synapse_index] : 0.F;
+                                        const float original_weight = synapse_index < original_weights.size()
+                                                                          ? original_weights[synapse_index]
+                                                                          : 0.F;
                                         const float modulated_weight = original_weight * multiplier;
                                         std::get<core::synapse_data>(synapse).weight_ =
                                             active && original_weight != 0.F

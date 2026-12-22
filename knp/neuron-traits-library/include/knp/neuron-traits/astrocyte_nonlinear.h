@@ -357,7 +357,7 @@ struct neuron_parameters<AstrocyteNonlinear>
     float active_weight_multiplier_ = default_values<AstrocyteNonlinear>::active_weight_multiplier_;
 
     /**
-     * @brief Lower bound for the modulated synapse weight.
+     * @brief Minimum absolute modulated weight for synapses with nonzero original weight.
      */
     float min_weight_ = default_values<AstrocyteNonlinear>::min_weight_;
 };

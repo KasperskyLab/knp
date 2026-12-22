@@ -266,7 +266,7 @@ struct neuron_parameters<AstrocyteSimple>
     float active_weight_multiplier_ = default_values<AstrocyteSimple>::active_weight_multiplier_;
 
     /**
-     * @brief Lower clamp for the resulting synapse weight.
+     * @brief Minimum absolute modulated weight for synapses with nonzero original weight.
      */
     float min_weight_ = default_values<AstrocyteSimple>::min_weight_;
 

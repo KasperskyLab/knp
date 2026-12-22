@@ -26,7 +26,6 @@
 #include <boost/mp11.hpp>
 
 #include "altai_lif.h"
-#include "astrocyte_common.h"
 #include "astrocyte_nonlinear.h"
 #include "astrocyte_simple.h"
 #include "blifat.h"
