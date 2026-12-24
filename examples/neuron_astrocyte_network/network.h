@@ -27,23 +27,21 @@
 #include <vector>
 
 
-// Post1 neurons 0 and 1 form group A; neurons 2 and 3 form group B.
-constexpr size_t pre_size = 3;
-constexpr size_t post1_size = 4;
-constexpr size_t post2_size = 5;
-
 const std::vector<float> astro_weight_multipliers = {10.F, 8.F, 7.F};
 
 
 /**
- * @brief Network with identifiers for the input and observers.
+ * @brief Network with population sizes and identifiers for the input and observers.
  */
 struct NetworkDescription
 {
     knp::framework::Network network_;
     knp::core::UID pre_uid_;
+    size_t pre_size_;
     knp::core::UID post1_uid_;
+    size_t post1_size_;
     knp::core::UID post2_uid_;
+    size_t post2_size_;
     knp::core::UID input_uid_;
     std::vector<knp::core::UID> astrocyte_uids_;
     knp::core::UID pre_to_post1_a_uid_;
@@ -53,6 +51,6 @@ struct NetworkDescription
 
 /**
  * @brief Create the neuron and astrocyte populations and their projections.
- * @return Constructed network with identifiers for the input and observers.
+ * @return Constructed network with population sizes and identifiers for the input and observers.
  */
 NetworkDescription make_network();

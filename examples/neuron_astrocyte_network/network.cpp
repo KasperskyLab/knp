@@ -95,14 +95,47 @@ inline auto identity_gen_random(float weight_min, float weight_max, uint32_t del
 }
 
 
-NetworkDescription make_network()
+namespace
 {
-    const std::vector<size_t> pre_all = index_range(pre_size);
-    const std::vector<size_t> post1_group_a = {0, 1};
-    const std::vector<size_t> post1_group_b = {2, 3};
-    const std::vector<size_t> post2_all = index_range(post2_size);
 
-    knp::framework::Network network;
+constexpr size_t pre_size = 3;
+constexpr size_t post1_size = 4;
+constexpr size_t post2_size = 5;
+
+
+/**
+ * @brief Identifiers of the neuron populations.
+ */
+struct NetworkPopulations
+{
+    knp::core::UID pre_uid_;
+    knp::core::UID post1_uid_;
+    knp::core::UID post2_uid_;
+};
+
+
+/**
+ * @brief Projection identifiers for astrocyte connections, input and observation.
+ */
+struct NetworkProjections
+{
+    knp::core::UID input_uid_;
+    knp::core::UID pre_to_post1_a_uid_;
+    knp::core::UID post1_loop_a_uid_;
+    knp::core::UID pre_to_post1_b_uid_;
+    knp::core::UID post1_loop_b_uid_;
+    knp::core::UID pre_to_post2_uid_;
+    knp::core::UID post2_loop_uid_;
+};
+
+
+/**
+ * @brief Add the three BLIFAT populations to the network.
+ * @param network network to populate.
+ * @return Identifiers of the created populations.
+ */
+NetworkPopulations create_neuron_populations(knp::framework::Network &network)
+{
     struct PopulationConfig
     {
         std::string name_;
@@ -119,9 +152,27 @@ NetworkDescription make_network()
         population_uids.push_back(population.get_uid());
         network.add_population(std::move(population));
     }
-    const auto pre_uid = population_uids[0];
-    const auto post1_uid = population_uids[1];
-    const auto post2_uid = population_uids[2];
+    return {population_uids[0], population_uids[1], population_uids[2]};
+}
+
+
+/**
+ * @brief Add the input projection and connections between neuron populations.
+ * @param network network to connect.
+ * @param populations neuron population identifiers.
+ * @return Projection identifiers for astrocytes, input and observation.
+ */
+NetworkProjections create_neuron_projections(knp::framework::Network &network, const NetworkPopulations &populations)
+{
+    const std::vector<size_t> pre_all = index_range(pre_size);
+    // Post1 neurons 0 and 1 form group A; neurons 2 and 3 form group B.
+    const std::vector<size_t> post1_group_a = {0, 1};
+    const std::vector<size_t> post1_group_b = {2, 3};
+    const std::vector<size_t> post2_all = index_range(post2_size);
+
+    const auto &pre_uid = populations.pre_uid_;
+    const auto &post1_uid = populations.post1_uid_;
+    const auto &post2_uid = populations.post2_uid_;
 
     DeltaProjection input_projection{
         knp::core::UID{false}, pre_uid, identity_gen_random(input_weight_min, input_weight_max), pre_size};
@@ -188,6 +239,27 @@ NetworkDescription make_network()
         network.add_projection(std::move(projection));
     }
 
+    return {
+        input_uid,
+
+        pre_to_post1_a_uid, post1_loop_a_uid,
+
+        pre_to_post1_b_uid, post1_loop_b_uid,
+
+        pre_to_post2_uid,   post2_loop_uid,
+    };
+}
+
+
+/**
+ * @brief Add astrocytes and assign their controlled projections.
+ * @param network network to populate.
+ * @param projections projection identifiers.
+ * @return Astrocyte population identifiers.
+ */
+std::vector<knp::core::UID> create_astrocyte_populations(
+    knp::framework::Network &network, const NetworkProjections &projections)
+{
     enum class AstrocyteModel
     {
         simple,
@@ -203,9 +275,15 @@ NetworkDescription make_network()
     };
 
     const std::vector<AstrocyteConfig> astrocyte_configs = {
-        {AstrocyteModel::simple, "astro1", astro_weight_multipliers[0], {pre_to_post1_a_uid, post1_loop_a_uid}},
-        {AstrocyteModel::simple, "astro2", astro_weight_multipliers[1], {pre_to_post1_b_uid}},
-        {AstrocyteModel::nonlinear, "astro3", astro_weight_multipliers[2], {pre_to_post2_uid, post2_loop_uid}}};
+        {AstrocyteModel::simple,
+         "astro1",
+         astro_weight_multipliers[0],
+         {projections.pre_to_post1_a_uid_, projections.post1_loop_a_uid_}},
+        {AstrocyteModel::simple, "astro2", astro_weight_multipliers[1], {projections.pre_to_post1_b_uid_}},
+        {AstrocyteModel::nonlinear,
+         "astro3",
+         astro_weight_multipliers[2],
+         {projections.pre_to_post2_uid_, projections.post2_loop_uid_}}};
 
     std::vector<knp::core::UID> astrocyte_uids;
     astrocyte_uids.reserve(astrocyte_configs.size());
@@ -235,18 +313,42 @@ NetworkDescription make_network()
         }
         astrocyte_uids.push_back(astrocyte_uid);
     }
+    return astrocyte_uids;
+}
+
+}  // namespace
+
+
+NetworkDescription make_network()
+{
+    knp::framework::Network network;
+    const auto populations = create_neuron_populations(network);
+    const auto projections = create_neuron_projections(network, populations);
+    auto astrocyte_uids = create_astrocyte_populations(network, projections);
+    const auto pre_population_size =
+        network.get_population<knp::neuron_traits::BLIFATNeuron>(populations.pre_uid_).size();
+    const auto post1_population_size =
+        network.get_population<knp::neuron_traits::BLIFATNeuron>(populations.post1_uid_).size();
+    const auto post2_population_size =
+        network.get_population<knp::neuron_traits::BLIFATNeuron>(populations.post2_uid_).size();
 
     return {
         std::move(network),
 
-        pre_uid,
-        post1_uid,
-        post2_uid,
-        input_uid,
+        populations.pre_uid_,
+        pre_population_size,
+
+        populations.post1_uid_,
+        post1_population_size,
+
+        populations.post2_uid_,
+        post2_population_size,
+
+        projections.input_uid_,
 
         std::move(astrocyte_uids),
 
-        pre_to_post1_a_uid,
-        post1_loop_b_uid,
+        projections.pre_to_post1_a_uid_,
+        projections.post1_loop_b_uid_,
     };
 }
