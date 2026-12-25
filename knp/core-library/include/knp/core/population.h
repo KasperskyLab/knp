@@ -26,6 +26,7 @@
 #include <knp/neuron-traits/all_traits.h>
 
 #include <functional>
+#include <optional>
 #include <utility>
 #include <vector>
 

@@ -45,4 +45,12 @@ template <typename NeuronType>
 struct default_values;
 
 
+/**
+ * @brief True for astrocyte models registered among neuron types.
+ * @tparam NeuronType model type.
+ */
+template <typename NeuronType>
+inline constexpr bool is_astrocyte_v = false;
+
+
 }  // namespace knp::neuron_traits

@@ -85,9 +85,12 @@ void normalize_neurons(knp::framework::Network &network, ValueCorrector correcto
             [&corrector](auto &population)
             {
                 using NeuronType = typename std::decay_t<decltype(population)>::PopulationNeuronType;
-                normalize_neurons<NeuronType, DataGetter, DataSetter>(
-                    const_cast<knp::core::Population<NeuronType> &>(population), DataGetter<NeuronType>(),
-                    DataSetter<NeuronType>(), corrector);
+                if constexpr (!neuron_traits::is_astrocyte_v<NeuronType>)
+                {
+                    normalize_neurons<NeuronType, DataGetter, DataSetter>(
+                        const_cast<knp::core::Population<NeuronType> &>(population), DataGetter<NeuronType>(),
+                        DataSetter<NeuronType>(), corrector);
+                }
             },
             population_variant);
     }

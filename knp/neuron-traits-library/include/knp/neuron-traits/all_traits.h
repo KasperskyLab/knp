@@ -26,6 +26,8 @@
 #include <boost/mp11.hpp>
 
 #include "altai_lif.h"
+#include "astrocyte_nonlinear.h"
+#include "astrocyte_simple.h"
 #include "blifat.h"
 #include "lif.h"
 #include "stdp_synaptic_resource_rule.h"
@@ -39,8 +41,9 @@ namespace knp::neuron_traits
 /**
  * @brief Comma-separated list of neuron tags.
  */
-#define ALL_NEURONS \
-    BLIFATNeuron, SynapticResourceSTDPBLIFATNeuron, AltAILIF, SynapticResourceSTDPAltAILIFNeuron, LIFNeuron
+#define ALL_NEURONS                                                                                          \
+    BLIFATNeuron, SynapticResourceSTDPBLIFATNeuron, AltAILIF, SynapticResourceSTDPAltAILIFNeuron, LIFNeuron, \
+        AstrocyteSimple, AstrocyteNonlinear
 
 
 /**

@@ -58,7 +58,7 @@ public:
     using SupportedNeurons = boost::mp11::mp_list<
         knp::neuron_traits::BLIFATNeuron, knp::neuron_traits::SynapticResourceSTDPBLIFATNeuron,
         knp::neuron_traits::AltAILIF, knp::neuron_traits::SynapticResourceSTDPAltAILIFNeuron,
-        knp::neuron_traits::LIFNeuron>;
+        knp::neuron_traits::LIFNeuron, knp::neuron_traits::AstrocyteSimple, knp::neuron_traits::AstrocyteNonlinear>;
 
     /**
      * @brief List of synapse types supported by the single-threaded CPU backend.
@@ -410,6 +410,30 @@ protected:
      */
     std::optional<core::messaging::SpikeMessage> calculate_population(
         knp::core::Population<knp::neuron_traits::LIFNeuron> &population);
+
+    /**
+     * @brief Calculate a population of `AstrocyteSimple` astrocytes.
+     *
+     * @param population population to calculate.
+     *
+     * @return spike message containing active astrocyte indices; the index list is empty if none are active.
+     *
+     * @note The population state is modified during the calculation.
+     */
+    std::optional<core::messaging::SpikeMessage> calculate_population(
+        knp::core::Population<knp::neuron_traits::AstrocyteSimple> &population);
+
+    /**
+     * @brief Calculate a population of `AstrocyteNonlinear` astrocytes.
+     *
+     * @param population population to calculate.
+     *
+     * @return spike message containing active astrocyte indices; the index list is empty if none are active.
+     *
+     * @note The population state is modified during the calculation.
+     */
+    std::optional<core::messaging::SpikeMessage> calculate_population(
+        knp::core::Population<knp::neuron_traits::AstrocyteNonlinear> &population);
 
 
     /**

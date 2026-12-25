@@ -20,10 +20,12 @@
  */
 
 
+#include <knp/backends/cpu-library/astrocyte_population.h>
 #include <knp/backends/cpu-library/init.h>
 #include <knp/backends/cpu-library/populations_old.h>
 #include <knp/backends/cpu-library/projections_old.h>
 #include <knp/backends/cpu-single-threaded/backend.h>
+#include <knp/core/astrocyte_tags.h>
 #include <knp/devices/cpu.h>
 #include <knp/meta/assert_helpers.h>
 #include <knp/meta/stringify.h>
@@ -209,6 +211,24 @@ void SingleThreadedCPUBackend::_init()
     SPDLOG_DEBUG("Initializing single-threaded CPU backend...");
 
     knp::backends::cpu::init(projections_, get_message_endpoint());
+    for (const auto &population : populations_)
+    {
+        std::visit(
+            [this](const auto &pop)
+            {
+                using Model = typename std::decay_t<decltype(pop)>::PopulationNeuronType;
+                if constexpr (knp::neuron_traits::is_astrocyte_v<Model>)
+                {
+                    const auto &tag = knp::core::tags::astrocyte_modulated_projections_tag;
+                    if (pop.get_tags().exists(tag))
+                    {
+                        get_message_endpoint().subscribe<knp::core::messaging::SynapticImpactMessage>(
+                            pop.get_uid(), pop.get_tags().template get_tag<std::vector<knp::core::UID>>(tag));
+                    }
+                }
+            },
+            population);
+    }
 
     SPDLOG_DEBUG("Initialization finished.");
 }
@@ -257,6 +277,24 @@ std::optional<core::messaging::SpikeMessage> SingleThreadedCPUBackend::calculate
 {
     SPDLOG_TRACE("Calculate LIF population {}.", std::string(population.get_uid()));
     return knp::backends::cpu::calculate_any_population(population, get_message_endpoint(), get_step());
+}
+
+
+std::optional<core::messaging::SpikeMessage> SingleThreadedCPUBackend::calculate_population(
+    core::Population<knp::neuron_traits::AstrocyteSimple> &population)
+{
+    SPDLOG_TRACE("Calculate astrocyte population {}.", std::string(population.get_uid()));
+    return knp::backends::cpu::calculate_astrocyte_population(
+        population, projections_, get_message_endpoint(), get_step());
+}
+
+
+std::optional<core::messaging::SpikeMessage> SingleThreadedCPUBackend::calculate_population(
+    core::Population<knp::neuron_traits::AstrocyteNonlinear> &population)
+{
+    SPDLOG_TRACE("Calculate astrocyte population {}.", std::string(population.get_uid()));
+    return knp::backends::cpu::calculate_astrocyte_population(
+        population, projections_, get_message_endpoint(), get_step());
 }
 
 
