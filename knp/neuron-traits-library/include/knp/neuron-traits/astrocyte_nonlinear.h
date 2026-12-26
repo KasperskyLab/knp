@@ -35,6 +35,9 @@ namespace knp::neuron_traits
  */
 struct AstrocyteNonlinear;
 
+/**
+ * @brief Identify AstrocyteNonlinear as an astrocyte model.
+ */
 template <>
 inline constexpr bool is_astrocyte_v<AstrocyteNonlinear> = true;
 

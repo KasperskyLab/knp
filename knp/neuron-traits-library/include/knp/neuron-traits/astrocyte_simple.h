@@ -40,6 +40,9 @@ namespace knp::neuron_traits
  */
 struct AstrocyteSimple;
 
+/**
+ * @brief Identify AstrocyteSimple as an astrocyte model.
+ */
 template <>
 inline constexpr bool is_astrocyte_v<AstrocyteSimple> = true;
 
