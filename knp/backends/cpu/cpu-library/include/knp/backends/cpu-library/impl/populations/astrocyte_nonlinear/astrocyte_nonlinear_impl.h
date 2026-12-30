@@ -54,7 +54,6 @@ inline void calculate_pre_impact_single_neuron_state_impl(
  * @brief Accumulate a signed synaptic impact while the window is open.
  * @param astrocyte astrocyte parameters.
  * @param impact synaptic impact with its value and output type.
- * @param is_forcing forcing flag; ignored.
  */
 inline void impact_neuron_impl(
     knp::neuron_traits::neuron_parameters<knp::neuron_traits::AstrocyteNonlinear> &astrocyte,
